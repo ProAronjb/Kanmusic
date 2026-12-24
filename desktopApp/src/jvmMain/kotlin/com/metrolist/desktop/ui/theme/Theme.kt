@@ -5,6 +5,7 @@
 
 package com.metrolist.desktop.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -88,13 +89,15 @@ fun MetrolistTheme(
     SharedMetrolistTheme(
         seedColor = seedColor,
         darkTheme = isDark,
-        pureBlack = pureBlack,
+        pureBlack = if (isDark) true else pureBlack,
         seedFromArtwork = UiState.seedFromArtwork,
         colorScheme = matugen?.let { if (isDark) it.dark else it.light },
         playerDarkColorScheme = matugen?.dark,
     ) {
+        val baseScheme = MaterialTheme.colorScheme
+        val kanyonScheme = if (isDark) baseScheme.toKanyonMonochromeDark() else baseScheme
         MaterialExpressiveTheme(
-            colorScheme = MaterialTheme.colorScheme,
+            colorScheme = kanyonScheme,
             shapes = MaterialTheme.shapes,
             typography = AppTypography(),
             motionScheme = MotionScheme.expressive(),
@@ -102,3 +105,36 @@ fun MetrolistTheme(
         )
     }
 }
+
+private fun ColorScheme.toKanyonMonochromeDark(): ColorScheme =
+    copy(
+        primary = Color.White,
+        onPrimary = Color.Black,
+        primaryContainer = Color(0xFF222222),
+        onPrimaryContainer = Color.White,
+        secondary = Color(0xFFE5E5E5),
+        onSecondary = Color.Black,
+        secondaryContainer = Color(0xFF1F1F1F),
+        onSecondaryContainer = Color.White,
+        tertiary = Color(0xFFD4D4D4),
+        onTertiary = Color.Black,
+        tertiaryContainer = Color(0xFF1C1C1C),
+        onTertiaryContainer = Color.White,
+        background = Color.Black,
+        onBackground = Color.White,
+        surface = Color.Black,
+        onSurface = Color.White,
+        surfaceVariant = Color(0xFF141414),
+        onSurfaceVariant = Color(0xFF9E9E9E),
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF0A0A0A),
+        surfaceContainer = Color(0xFF111111),
+        surfaceContainerHigh = Color(0xFF171717),
+        surfaceContainerHighest = Color(0xFF202020),
+        outline = Color(0xFF333333),
+        outlineVariant = Color(0xFF1F1F1F),
+        inverseSurface = Color.White,
+        inverseOnSurface = Color.Black,
+        inversePrimary = Color.Black,
+        surfaceTint = Color.Transparent,
+    )

@@ -183,7 +183,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.sentry.android)
 }
 
 java {
@@ -196,10 +195,8 @@ composeCompiler {
     includeTraceMarkers.set(false)
 }
 
-val sentryAuthToken = providers.environmentVariable("SENTRY_AUTH_TOKEN").filter(String::isNotBlank)
 val appVersion = providers.gradleProperty("appVersion").get()
-// Match isCrashReportingAvailable. Nightlies never initialize Sentry.
-val includeCrashReporting = '+' !in appVersion
+val includeCrashReporting = false
 val bundledLanguageXmlFactory =
     XMLInputFactory.newInstance().apply {
         setProperty(XMLInputFactory.SUPPORT_DTD, false)
@@ -247,34 +244,6 @@ val bundledLanguageTags =
         .toList()
         .also { require(it.isNotEmpty()) { "No bundled language resources were found" } }
 
-sentry {
-    // The plugin starts telemetry for the whole build when it configures standardRelease.
-    telemetry.set(gradle.startParameter.taskNames.none { it.contains("foss", ignoreCase = true) })
-    includeProguardMapping.set(true)
-    includeSourceContext.set(sentryAuthToken.isPresent)
-    autoUploadSourceContext.set(sentryAuthToken.isPresent)
-    autoUploadProguardMapping.set(sentryAuthToken.isPresent)
-    uploadNativeSymbols.set(sentryAuthToken.isPresent)
-    autoUploadNativeSymbols.set(sentryAuthToken.isPresent)
-    additionalSourceDirsForSourceContext.set(
-        setOf(
-            rootProject.file("shared/src/commonMain/kotlin").absolutePath,
-            rootProject.file("shared/src/androidMain/kotlin").absolutePath,
-        ),
-    )
-    autoInstallation {
-        enabled.set(false)
-    }
-    ignoredBuildTypes.set(setOf("debug", "benchmark"))
-    // The foss flavor ships without Sentry, so it is ignored by flavor rather than by build type.
-    ignoredFlavors.set(setOf("foss"))
-    if (!includeCrashReporting) ignoredBuildTypes.add("release")
-    tracingInstrumentation.enabled.set(false)
-    org.set("metrolistgroup")
-    projectName.set("metrolist-kmp")
-    authToken.set(sentryAuthToken)
-}
-
 android {
     namespace = "com.metrolist.android"
     compileSdk {
@@ -294,7 +263,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "com.kanyonsix.kanyonplay"
         minSdk = 24
         targetSdk = 37
         versionCode = 157
@@ -304,7 +273,7 @@ android {
         vectorDrawables.useSupportLibrary = true
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("Boolean", "UPDATER_ENABLED", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -349,7 +318,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"
-            manifestPlaceholders["appLabel"] = "@string/app_name"
+            manifestPlaceholders["appLabel"] = "Kanyon Play"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -366,7 +335,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "@string/app_name_debug"
+            manifestPlaceholders["appLabel"] = "Kanyon Play Debug"
         }
     }
 

@@ -24,7 +24,7 @@ fun DesktopAboutScreen(
 ) {
     AboutScreen(
         logo = painterResource(Res.drawable.logo),
-        appName = stringResource(Res.string.app_name),
+        appName = "Kanyon Play",
         colorScheme = colorScheme,
         contentPadding = PaddingValues(32.dp),
         onDevtoolsUnlocked = onDevtoolsUnlocked,

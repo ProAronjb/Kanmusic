@@ -67,12 +67,14 @@ fun MetrolistTheme(
 
     val baseColorScheme = rememberAppColorScheme(darkTheme, themeColor, themeColorFromArtwork, dynamicColor)
     val playerDarkColorScheme =
-        if (darkTheme) baseColorScheme else rememberAppColorScheme(true, themeColor, themeColorFromArtwork, dynamicColor)
+        remember(baseColorScheme, darkTheme, themeColor, themeColorFromArtwork, dynamicColor) {
+            if (darkTheme) baseColorScheme.toKanyonMonochromeDark() else baseColorScheme
+        }
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
+            if (darkTheme) {
+                baseColorScheme.toKanyonMonochromeDark()
             } else {
                 baseColorScheme
             }
@@ -161,6 +163,39 @@ private fun rememberSystemContrast(context: Context): Float {
 }
 
 fun Bitmap.extractThemeColor(): Color = ThemeColorExtractor().extractSeedColor(this)
+
+private fun ColorScheme.toKanyonMonochromeDark(): ColorScheme =
+    copy(
+        primary = Color.White,
+        onPrimary = Color.Black,
+        primaryContainer = Color(0xFF222222),
+        onPrimaryContainer = Color.White,
+        secondary = Color(0xFFE5E5E5),
+        onSecondary = Color.Black,
+        secondaryContainer = Color(0xFF1F1F1F),
+        onSecondaryContainer = Color.White,
+        tertiary = Color(0xFFD4D4D4),
+        onTertiary = Color.Black,
+        tertiaryContainer = Color(0xFF1C1C1C),
+        onTertiaryContainer = Color.White,
+        background = Color.Black,
+        onBackground = Color.White,
+        surface = Color.Black,
+        onSurface = Color.White,
+        surfaceVariant = Color(0xFF141414),
+        onSurfaceVariant = Color(0xFF9E9E9E),
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF0A0A0A),
+        surfaceContainer = Color(0xFF111111),
+        surfaceContainerHigh = Color(0xFF171717),
+        surfaceContainerHighest = Color(0xFF202020),
+        outline = Color(0xFF333333),
+        outlineVariant = Color(0xFF1F1F1F),
+        inverseSurface = Color.White,
+        inverseOnSurface = Color.Black,
+        inversePrimary = Color.Black,
+        surfaceTint = Color.Transparent,
+    )
 
 internal object SystemBarAppearance {
     var imageOwners by mutableIntStateOf(0)
