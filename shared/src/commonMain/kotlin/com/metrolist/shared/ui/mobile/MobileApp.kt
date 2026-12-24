@@ -794,8 +794,8 @@ fun MobileApp(
     @Suppress("UNUSED_EXPRESSION")
     appRevision
     Settings.shared.systemInDarkTheme = systemDark
-    val darkTheme = Settings.shared.getCurrentThemeIsDark()
-    val pureBlack = Settings.shared.isPureBlackTheme()
+    val darkTheme = true
+    val pureBlack = false
 
     fun openItem(item: YTItem) {
         when (item) {
@@ -879,21 +879,11 @@ fun MobileApp(
     var playerSheetSettled by remember { mutableStateOf(false) }
     val playbackState = playerState
     val artworkSeedColor =
-        rememberArtworkSeedColor(
-            playbackState.currentSong
-                ?.thumbnail
-                ?.takeIf { Settings.shared.materialYouEnabled && Settings.shared.dynamicTheme },
-        )
+        rememberArtworkSeedColor(playbackState.currentSong?.thumbnail)
     MetrolistTheme(
-        seedColor =
-            resolveThemeSeedColor(
-                materialYouEnabled = Settings.shared.materialYouEnabled,
-                songArtworkColorsEnabled = Settings.shared.dynamicTheme,
-                selectedThemeColor = Settings.shared.selectedThemeColor,
-                artworkSeedColor = artworkSeedColor,
-            ),
-        darkTheme = darkTheme,
-        pureBlack = pureBlack,
+        seedColor = artworkSeedColor ?: DefaultThemeColor,
+        darkTheme = true,
+        pureBlack = false,
         seedFromArtwork = artworkSeedColor != null,
     ) {
         deviceConnectManager?.let { manager ->

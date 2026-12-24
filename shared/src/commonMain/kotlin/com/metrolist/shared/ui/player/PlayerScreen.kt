@@ -1242,7 +1242,7 @@ fun PlayerScreen(
             (usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible)
     val usesAdaptiveControls = Settings.shared.monochromePlayerControls && usesArtworkBackdrop
     val backdropIsDark = remember { mutableStateOf(true) }
-    val usesDarkBackdropPalette = !Settings.shared.getCurrentThemeIsDark() && usesArtworkBackdrop
+    val usesDarkBackdropPalette = usesArtworkBackdrop
     val playerColorScheme =
         if (usesDarkBackdropPalette) {
             LocalPlayerDarkThemeColorScheme.current ?: playerAppColorScheme

@@ -5,7 +5,6 @@
 
 package com.metrolist.desktop.ui.theme
 
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +13,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import com.metrolist.desktop.state.app.UiState
@@ -23,6 +23,7 @@ import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.MetrolistTypography
 import com.metrolist.shared.ui.theme.currentAppLocaleList
+import com.metrolist.shared.ui.theme.kanyonSpotifyDarkColorScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.metrolist.shared.ui.theme.MetrolistTheme as SharedMetrolistTheme
@@ -83,19 +84,17 @@ fun MetrolistTheme(
     pureBlack: Boolean = Settings.shared.isPureBlackTheme(),
     content: @Composable () -> Unit,
 ) {
-    val isDark = Settings.shared.getCurrentThemeIsDark()
     val matugen = MatugenColors.palette
+    val kanyonScheme = remember { kanyonSpotifyDarkColorScheme() }
 
     SharedMetrolistTheme(
         seedColor = seedColor,
-        darkTheme = isDark,
-        pureBlack = if (isDark) true else pureBlack,
+        darkTheme = true,
+        pureBlack = false,
         seedFromArtwork = UiState.seedFromArtwork,
-        colorScheme = matugen?.let { if (isDark) it.dark else it.light },
+        colorScheme = null,
         playerDarkColorScheme = matugen?.dark,
     ) {
-        val baseScheme = MaterialTheme.colorScheme
-        val kanyonScheme = if (isDark) baseScheme.toKanyonMonochromeDark() else baseScheme
         MaterialExpressiveTheme(
             colorScheme = kanyonScheme,
             shapes = MaterialTheme.shapes,
@@ -105,36 +104,3 @@ fun MetrolistTheme(
         )
     }
 }
-
-private fun ColorScheme.toKanyonMonochromeDark(): ColorScheme =
-    copy(
-        primary = Color.White,
-        onPrimary = Color.Black,
-        primaryContainer = Color(0xFF222222),
-        onPrimaryContainer = Color.White,
-        secondary = Color(0xFFE5E5E5),
-        onSecondary = Color.Black,
-        secondaryContainer = Color(0xFF1F1F1F),
-        onSecondaryContainer = Color.White,
-        tertiary = Color(0xFFD4D4D4),
-        onTertiary = Color.Black,
-        tertiaryContainer = Color(0xFF1C1C1C),
-        onTertiaryContainer = Color.White,
-        background = Color.Black,
-        onBackground = Color.White,
-        surface = Color.Black,
-        onSurface = Color.White,
-        surfaceVariant = Color(0xFF141414),
-        onSurfaceVariant = Color(0xFF9E9E9E),
-        surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color(0xFF0A0A0A),
-        surfaceContainer = Color(0xFF111111),
-        surfaceContainerHigh = Color(0xFF171717),
-        surfaceContainerHighest = Color(0xFF202020),
-        outline = Color(0xFF333333),
-        outlineVariant = Color(0xFF1F1F1F),
-        inverseSurface = Color.White,
-        inverseOnSurface = Color.Black,
-        inversePrimary = Color.Black,
-        surfaceTint = Color.Transparent,
-    )

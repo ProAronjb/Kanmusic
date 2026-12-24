@@ -407,9 +407,9 @@ class Settings(
     var knownUploadIdsJson by preference(KnownUploadIdsJsonKey, "")
     var hasNewUploads by preference(HasNewUploadsKey, false)
 
-    var materialYouEnabled by preference(true)
-    var dynamicTheme by preference(true)
-    var themeMode by preference(ThemeMode.AUTO)
+    var materialYouEnabled by preference(false)
+    var dynamicTheme by preference(false)
+    var themeMode by preference(ThemeMode.DARK)
     var autoPureBlack by preference(AutoPureBlackKey, false)
     var selectedThemeColor by preference(0L)
     var themePaletteStyle by preference(ThemePaletteStyle.DYNAMIC)
@@ -1606,15 +1606,9 @@ class Settings(
         blockedSongIds = updated.joinToString(",")
     }
 
-    fun getCurrentThemeIsDark(): Boolean =
-        when (themeMode) {
-            ThemeMode.LIGHT -> false
-            ThemeMode.DARK, ThemeMode.PURE_BLACK -> true
-            ThemeMode.AUTO -> systemInDarkTheme
-        }
+    fun getCurrentThemeIsDark(): Boolean = true
 
-    fun isPureBlackTheme(darkTheme: Boolean = getCurrentThemeIsDark()): Boolean =
-        darkTheme && (themeMode == ThemeMode.PURE_BLACK || (themeMode == ThemeMode.AUTO && autoPureBlack))
+    fun isPureBlackTheme(darkTheme: Boolean = getCurrentThemeIsDark()): Boolean = false
 
     companion object {
         private val backupCredentialKeys =

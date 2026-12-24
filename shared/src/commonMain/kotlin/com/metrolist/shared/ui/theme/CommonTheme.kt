@@ -11,6 +11,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +43,42 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF6750A4)
+val DefaultThemeColor = Color(0xFF1DB954)
+
+fun kanyonSpotifyDarkColorScheme(): ColorScheme =
+    darkColorScheme(
+        primary = Color(0xFF1DB954),
+        onPrimary = Color(0xFF000000),
+        primaryContainer = Color(0xFF163A24),
+        onPrimaryContainer = Color(0xFFFFFFFF),
+        secondary = Color(0xFF1DB954),
+        onSecondary = Color(0xFF000000),
+        secondaryContainer = Color(0xFF163A24),
+        onSecondaryContainer = Color(0xFFFFFFFF),
+        tertiary = Color(0xFF1DB954),
+        onTertiary = Color(0xFF000000),
+        tertiaryContainer = Color(0xFF163A24),
+        onTertiaryContainer = Color(0xFFFFFFFF),
+        background = Color(0xFF191414),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFF191414),
+        onSurface = Color(0xFFFFFFFF),
+        surfaceVariant = Color(0xFF242020),
+        onSurfaceVariant = Color(0xFFB3B3B3),
+        surfaceDim = Color(0xFF191414),
+        surfaceBright = Color(0xFF332F2F),
+        surfaceContainerLowest = Color(0xFF191414),
+        surfaceContainerLow = Color(0xFF1E1A1A),
+        surfaceContainer = Color(0xFF242020),
+        surfaceContainerHigh = Color(0xFF2A2626),
+        surfaceContainerHighest = Color(0xFF332F2F),
+        outline = Color(0xFF333333),
+        outlineVariant = Color(0xFF282828),
+        inverseSurface = Color(0xFFFFFFFF),
+        inverseOnSurface = Color(0xFF191414),
+        inversePrimary = Color(0xFF1DB954),
+        surfaceTint = Color.Transparent,
+    )
 
 /** Not static: only the player reads it, and a static local would recompose the whole app on each track change. */
 val LocalPlayerDarkThemeColorScheme = compositionLocalOf<ColorScheme?> { null }
@@ -98,22 +134,13 @@ fun MetrolistTheme(
     playerDarkColorScheme: ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
-    val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme, seedFromArtwork)
     val darkPlayerColorScheme =
         playerDarkColorScheme
-            ?: if (darkTheme && colorScheme == null) baseColorScheme else rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
-
-    val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
-            }
-        }
+            ?: rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
+    val fixedAppColorScheme = remember { kanyonSpotifyDarkColorScheme() }
 
     val motionScheme = remember { MotionScheme.expressive() }
-    val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
+    val animatedColorScheme = animateColorScheme(fixedAppColorScheme, motionScheme)
 
     CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides darkPlayerColorScheme) {
         IosAppearanceProvider {
@@ -236,19 +263,7 @@ private fun generatedColorScheme(
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
     )
 
-fun ColorScheme.pureBlack() =
-    copy(
-        surface = Color.Black,
-        background = Color.Black,
-        surfaceDim = Color.Black,
-        surfaceBright = Color.Black,
-        surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color.Black,
-        surfaceContainer = Color.Black,
-        surfaceContainerHigh = Color.Black,
-        surfaceContainerHighest = Color.Black,
-        surfaceVariant = Color.Black,
-    )
+fun ColorScheme.pureBlack() = kanyonSpotifyDarkColorScheme()
 
 expect class ThemeColorExtractor() {
     fun extractSeedColor(image: Any): Color

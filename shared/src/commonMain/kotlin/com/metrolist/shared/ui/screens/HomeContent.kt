@@ -242,7 +242,14 @@ fun HomeContent(
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)
         val effectiveShelves =
-            shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
+            (shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth))
+                .filterNot { shelf ->
+                    val normalizedTitle = shelf.title.trim().lowercase()
+                    shelf.style == HomeShelfStyle.SPEED_DIAL ||
+                        shelf.key == "speed_dial" ||
+                        normalizedTitle == "speed dial" ||
+                        normalizedTitle == "from the community"
+                }
 
         DragScrollableColumn(
             state = listState,
