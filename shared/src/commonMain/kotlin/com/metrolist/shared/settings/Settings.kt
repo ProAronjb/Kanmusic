@@ -450,15 +450,15 @@ class Settings(
     var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
     var castEnabled by preference(CastEnabledKey, true)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
-    var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
-    var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, defaultShowPlayerCollapseButton)
-    var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, true)
+    var showPlayerCastButton by preference(ShowPlayerCastButtonKey, false)
+    var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, false)
+    var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, false)
 
     val isPlayerCastButtonVisible: Boolean
-        get() = (castEnabled || deviceConnectEnabled) && showPlayerCastButton
-    var playerBackgroundStyle by preference(PlayerBackgroundStyle.SOLID)
-    var sliderStyle by preference(SliderStyle.DEFAULT)
-    var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 5f)
+        get() = (castEnabled || deviceConnectEnabled)
+    var playerBackgroundStyle by preference(PlayerBackgroundStyle.GRADIENT)
+    var sliderStyle by preference(SliderStyle.SLIM)
+    var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 4f)
     var playbackSpeed by preference(PlaybackSpeedKey, 1f)
     var playbackPitch by preference(PlaybackPitchKey, 1f)
     private var tempoPitchPresetsJson by preference(TempoPitchPresetsJsonKey, "[]")
@@ -490,10 +490,10 @@ class Settings(
     var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
-    var monochromePlayerControls by preference(MonochromePlayerControlsKey, false)
+    var monochromePlayerControls by preference(MonochromePlayerControlsKey, true)
     var cropAlbumArt by preference(true)
     var swapPlayerControls by preference(false)
-    var immersivePlayer by preference(false)
+    var immersivePlayer by preference(true)
     var isExpanded by preference(false)
     var densityScaleFactor by preference(DensityScaleKey, 1f)
     var androidRefreshRateMode by preference(AndroidRefreshRateModeKey, AndroidRefreshRateMode.SYSTEM)
@@ -506,15 +506,15 @@ class Settings(
     var floatingSearch by preference(false)
     var voiceSearchEnabled by preference(VoiceSearchEnabledKey, true)
 
-    var playerCanvasEnabled by preference(false)
+    var playerCanvasEnabled by preference(true)
 
     var hasCanvasToggle = false
 
     val isCanvasEnabled: Boolean
-        get() = if (hasCanvasToggle) playerCanvasEnabled else enableAnimatedCovers
+        get() = true
 
     val isAnimatedArtworkOrCanvasEnabled: Boolean
-        get() = isCanvasEnabled || enableAnimatedCovers
+        get() = true
 
     var audioQuality by preference("AUTO")
     var audioNormalization by preference(false)
@@ -898,7 +898,7 @@ class Settings(
     var pendingScrobblesJson by preference("[]")
     var corruptPendingScrobblesJson by preference("")
     var systemInDarkTheme by preference(false)
-    var listenTogetherEnabled by preference(ListenTogetherEnabledKey, true)
+    var listenTogetherEnabled by preference(ListenTogetherEnabledKey, false)
     var listenTogetherDesktopSession by preference("")
     var listenTogetherUsername by preference("")
     var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
@@ -957,7 +957,7 @@ class Settings(
 
     var playbackClientHealthJson by blobPreference(PlaybackClientHealthJsonKey)
 
-    var enableAnimatedCovers by preference(false)
+    var enableAnimatedCovers by preference(true)
     var disableAnimatedArtworkOnMobileData by preference(DisableAnimatedArtworkOnMobileDataKey, false)
 
     fun isAnimatedArtworkAllowedOnNetwork(network: PlaybackNetworkState = PlaybackNetworkStateStore.current): Boolean =

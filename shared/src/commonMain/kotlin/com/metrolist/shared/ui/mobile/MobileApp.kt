@@ -977,15 +977,6 @@ fun MobileApp(
                                             )
                                         }
                                     }
-                                    if (Settings.shared.listenTogetherEnabled) {
-                                        IconButton(onClick = { open(MobileRoute.ListenTogether()) }, shapes = IconButtonDefaults.shapes()) {
-                                            Icon(
-                                                MetrolistIcons.Outlined.Group,
-                                                contentDescription = stringResource(Res.string.listen_together),
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                        }
-                                    }
                                     Box {
                                         IconButton(
                                             modifier = Modifier.navigationPopupSource(),

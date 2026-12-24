@@ -209,14 +209,14 @@ internal fun PlayerProgressSlider(
                 isDraggingSlider = false
             },
             enabled = canSeek && !isLive && duration > 0L,
-            showThumb = true,
+            showThumb = isDraggingSlider,
             isPlaying = isPlaying && !isPlaybackLoading,
             bufferedFraction = if (isLive) 1f else bufferedProgress,
             animate = active,
             colors =
                 if (isLive) {
-                    val activeColor = MaterialTheme.colorScheme.primary
-                    val inactiveColor = activeColor.copy(alpha = 0.24f)
+                    val activeColor = Color.White.copy(alpha = 0.92f)
+                    val inactiveColor = Color.White.copy(alpha = 0.25f)
                     SliderDefaults.colors(
                         thumbColor = activeColor,
                         activeTrackColor = activeColor,
@@ -226,8 +226,8 @@ internal fun PlayerProgressSlider(
                         disabledInactiveTrackColor = inactiveColor,
                     )
                 } else {
-                    val activeColor = MaterialTheme.colorScheme.primary
-                    val inactive = activeColor.copy(alpha = activeColor.alpha * (77f / 255f))
+                    val activeColor = Color.White.copy(alpha = 0.92f)
+                    val inactive = Color.White.copy(alpha = 0.25f)
                     SliderDefaults.colors(
                         thumbColor = activeColor,
                         activeTrackColor = activeColor,
@@ -241,6 +241,8 @@ internal fun PlayerProgressSlider(
     }
 
     if (showTimers) {
+        val remainingText = remember(duration, displayedSecond) { "-${formatDuration((duration - displayedSecond * 1_000L).coerceAtLeast(0L))}" }
+        val tabularTimerStyle = timerTextStyle.copy(fontFeatureSettings = "tnum")
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -250,19 +252,19 @@ internal fun PlayerProgressSlider(
                 LiveBadge()
                 Text(
                     text = elapsedText,
-                    style = timerTextStyle,
-                    color = textBackgroundColor.copy(alpha = 0.75f),
+                    style = tabularTimerStyle,
+                    color = Color.White.copy(alpha = 0.65f),
                 )
             } else {
                 Text(
                     text = elapsedText,
-                    style = timerTextStyle,
-                    color = textBackgroundColor.copy(alpha = 0.75f),
+                    style = tabularTimerStyle,
+                    color = Color.White.copy(alpha = 0.65f),
                 )
                 Text(
-                    text = durationText,
-                    style = timerTextStyle,
-                    color = textBackgroundColor.copy(alpha = 0.75f),
+                    text = remainingText,
+                    style = tabularTimerStyle,
+                    color = Color.White.copy(alpha = 0.65f),
                 )
             }
         }
