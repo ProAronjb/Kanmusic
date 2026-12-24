@@ -44,6 +44,7 @@ import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.animateColorScheme
+import com.metrolist.shared.ui.theme.kanyonSpotifyDarkColorScheme
 import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.rememberDynamicColorScheme
@@ -62,21 +63,11 @@ fun MetrolistTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    SystemBarIconContrast(darkTheme)
+    SystemBarIconContrast(true)
     val isTv = remember(context) { context.isAndroidTv() }
 
-    val baseColorScheme = rememberAppColorScheme(darkTheme, themeColor, themeColorFromArtwork, dynamicColor)
-    val playerDarkColorScheme =
-        if (darkTheme) baseColorScheme else rememberAppColorScheme(true, themeColor, themeColorFromArtwork, dynamicColor)
-
-    val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
-            }
-        }
+    val playerDarkColorScheme = rememberAppColorScheme(true, themeColor, themeColorFromArtwork, dynamicColor)
+    val colorScheme = remember { kanyonSpotifyDarkColorScheme() }
 
     val motionScheme = remember { MotionScheme.expressive() }
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)

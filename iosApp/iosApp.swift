@@ -8,7 +8,6 @@ import BackgroundTasks
 import Combine
 import Foundation
 import MediaPlayer
-import Sentry
 import Shared
 import SwiftUI
 import UIKit
@@ -41,9 +40,7 @@ struct MetrolistApp: App {
         if !IosCrashRecovery.shared.hasPendingReport {
             MetrolistPlatform.shared.initialize()
         }
-        if UserDefaults.standard.bool(forKey: "sentryEnabled") {
-            startSentryReporting()
-        }
+        UserDefaults.standard.set(false, forKey: "sentryEnabled")
     }
 
     var body: some Scene {
@@ -66,15 +63,13 @@ struct MetrolistApp: App {
 }
 
 private final class AutomaticBackupAppDelegate: NSObject, UIApplicationDelegate {
-    private static let taskIdentifier = "com.metrolist.automatic-backup"
+    private static let taskIdentifier = "com.kanyonsix.kanyonplay.automatic-backup"
     private let settingsChanged = Notification.Name("com.metrolist.automaticBackupSettingsChanged")
-    private var sentryConsentObserver: SentryConsentObserver?
 
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil,
     ) -> Bool {
-        sentryConsentObserver = SentryConsentObserver()
         BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.taskIdentifier, using: nil) { [weak self] task in
             guard let task = task as? BGProcessingTask else {
                 task.setTaskCompleted(success: false)
@@ -135,48 +130,6 @@ private final class WidgetTimelineReloader: NSObject, IosWidgetTimelineReloader 
     }
 }
 
-private final class SentryConsentObserver: NSObject, @unchecked Sendable {
-    private static let key = "sentryEnabled"
-    private let lock = NSLock()
-    private var enabled: Bool
-
-    override init() {
-        enabled = UserDefaults.standard.bool(forKey: Self.key)
-        super.init()
-        UserDefaults.standard.addObserver(self, forKeyPath: Self.key, options: [.new], context: nil)
-    }
-
-    deinit {
-        UserDefaults.standard.removeObserver(self, forKeyPath: Self.key)
-    }
-
-    override func observeValue(
-        forKeyPath keyPath: String?,
-        of object: Any?,
-        change: [NSKeyValueChangeKey: Any]?,
-        context: UnsafeMutableRawPointer?
-    ) {
-        guard keyPath == Self.key else { return }
-        DispatchQueue.main.async { [weak self] in
-            self?.sync()
-        }
-    }
-
-    func sync() {
-        let consent = UserDefaults.standard.bool(forKey: Self.key)
-        lock.lock()
-        let changed = consent != enabled
-        if changed { enabled = consent }
-        lock.unlock()
-        guard changed else { return }
-        if consent {
-            startSentryReporting()
-        } else {
-            SentrySDK.close()
-        }
-    }
-}
-
 private struct AppHostView: View {
     @State private var statusBarHidden = false
 
@@ -206,67 +159,6 @@ private struct AppHostView: View {
                 MainViewControllerKt.handleOpenUrl(url: url.absoluteString)
             }
     }
-}
-
-private func startSentryReporting() {
-    guard IosSentryKt.iosCrashReportingAvailable() else { return }
-    SentrySDK.start { options in
-        options.dsn = "https://fe4474514a54a507252b26c60e229016@o4511744603193344.ingest.de.sentry.io/4511744608436304"
-        options.debug = false
-        options.environment = "production"
-        options.sendDefaultPii = false
-        options.tracesSampleRate = 0.0
-        options.failedRequestTargets = [
-            try? NSRegularExpression(
-                pattern: #"^https://(?:(?:[a-z0-9-]+\.)*metrolist\.cc|metroserverx\.meowery\.eu)(?::443)?(?:[/?#]|$)"#,
-                options: .caseInsensitive
-            )
-        ].compactMap { $0 }
-        options.failedRequestStatusCodes = [HttpStatusCodeRange(min: 500, max: 599)]
-        options.attachScreenshot = false
-        options.attachViewHierarchy = false
-        options.releaseName = IosSentryKt.iosSentryRelease()
-        options.beforeBreadcrumb = { breadcrumb in
-            redactBreadcrumb(breadcrumb)
-            return breadcrumb
-        }
-        options.beforeSend = { event in
-            if event.exceptions?.contains(where: { $0.type == "HTTPClientError" }) == true,
-               let status = event.context?["response"]?["status_code"] as? NSNumber,
-               LyricsResponseKt.isExpectedLyricsServiceFailure(url: event.request?.url, statusCode: status.int32Value) {
-                return nil
-            }
-            event.user = nil
-            if let request = event.request {
-                request.url = request.url.map(redactDiagnostic)
-                request.queryString = nil
-                request.fragment = nil
-                request.cookies = nil
-                request.headers = nil
-            }
-            event.message = event.message.map { SentryMessage(formatted: redactDiagnostic($0.formatted)) }
-            event.extra = event.extra?.mapValues(redactDiagnosticValue)
-            event.exceptions?.forEach { $0.value = $0.value.map(redactDiagnostic) }
-            event.threads?.forEach { $0.name = $0.name.map(redactDiagnostic) }
-            event.breadcrumbs?.forEach(redactBreadcrumb)
-            return event
-        }
-    }
-}
-
-private func redactDiagnostic(_ text: String) -> String {
-    DiagnosticRedactionKt.redactDiagnosticText(text: text)
-}
-
-private func redactBreadcrumb(_ breadcrumb: Breadcrumb) {
-    breadcrumb.message = breadcrumb.message.map(redactDiagnostic)
-    breadcrumb.data = breadcrumb.data?
-        .filter { $0.key != "http.query" && $0.key != "http.fragment" }
-        .mapValues(redactDiagnosticValue)
-}
-
-private func redactDiagnosticValue(_ value: Any) -> Any {
-    (value as? String).map(redactDiagnostic) ?? value
 }
 
 struct ComposeView: UIViewControllerRepresentable {

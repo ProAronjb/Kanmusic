@@ -13,6 +13,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import com.metrolist.desktop.state.app.UiState
@@ -22,6 +23,7 @@ import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.MetrolistTypography
 import com.metrolist.shared.ui.theme.currentAppLocaleList
+import com.metrolist.shared.ui.theme.kanyonSpotifyDarkColorScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.metrolist.shared.ui.theme.MetrolistTheme as SharedMetrolistTheme
@@ -82,19 +84,19 @@ fun MetrolistTheme(
     pureBlack: Boolean = Settings.shared.isPureBlackTheme(),
     content: @Composable () -> Unit,
 ) {
-    val isDark = Settings.shared.getCurrentThemeIsDark()
     val matugen = MatugenColors.palette
+    val kanyonScheme = remember { kanyonSpotifyDarkColorScheme() }
 
     SharedMetrolistTheme(
         seedColor = seedColor,
-        darkTheme = isDark,
-        pureBlack = pureBlack,
+        darkTheme = true,
+        pureBlack = false,
         seedFromArtwork = UiState.seedFromArtwork,
-        colorScheme = matugen?.let { if (isDark) it.dark else it.light },
+        colorScheme = null,
         playerDarkColorScheme = matugen?.dark,
     ) {
         MaterialExpressiveTheme(
-            colorScheme = MaterialTheme.colorScheme,
+            colorScheme = kanyonScheme,
             shapes = MaterialTheme.shapes,
             typography = AppTypography(),
             motionScheme = MotionScheme.expressive(),

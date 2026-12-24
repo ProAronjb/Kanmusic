@@ -44,43 +44,6 @@ import kotlin.math.roundToInt
 @Composable
 internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSettingsHost) {
     val settings = Settings.shared
-    val themeChoices =
-        listOf(
-            SettingsChoice(
-                ThemeMode.AUTO.name,
-                stringResource(Res.string.audio_quality_auto),
-                preview = { ThemeModePreview(ThemeMode.AUTO) },
-            ),
-            SettingsChoice(
-                ThemeMode.LIGHT.name,
-                stringResource(Res.string.theme_mode_light),
-                preview = { ThemeModePreview(ThemeMode.LIGHT) },
-            ),
-            SettingsChoice(
-                ThemeMode.DARK.name,
-                stringResource(Res.string.theme_mode_dark),
-                preview = { ThemeModePreview(ThemeMode.DARK) },
-            ),
-            SettingsChoice(
-                ThemeMode.PURE_BLACK.name,
-                stringResource(Res.string.pure_black),
-                preview = { ThemeModePreview(ThemeMode.PURE_BLACK) },
-            ),
-        )
-    val selectedThemeMode = settings.themeMode
-    val paletteChoices =
-        listOf(
-            SettingsChoice(ThemePaletteStyle.DYNAMIC.name, stringResource(Res.string.theme_palette_dynamic)),
-            SettingsChoice(ThemePaletteStyle.TONAL_SPOT.name, stringResource(Res.string.theme_palette_tonal_spot)),
-            SettingsChoice(ThemePaletteStyle.VIBRANT.name, stringResource(Res.string.theme_palette_vibrant)),
-            SettingsChoice(ThemePaletteStyle.EXPRESSIVE.name, stringResource(Res.string.expressive_style)),
-            SettingsChoice(ThemePaletteStyle.RAINBOW.name, stringResource(Res.string.theme_palette_rainbow)),
-            SettingsChoice(ThemePaletteStyle.FRUIT_SALAD.name, stringResource(Res.string.theme_palette_fruit_salad)),
-            SettingsChoice(ThemePaletteStyle.MONOCHROME.name, stringResource(Res.string.theme_palette_monochrome)),
-            SettingsChoice(ThemePaletteStyle.NEUTRAL.name, stringResource(Res.string.theme_palette_neutral)),
-            SettingsChoice(ThemePaletteStyle.CONTENT.name, stringResource(Res.string.theme_palette_content)),
-        )
-    val selectedPalette = paletteChoices.first { it.id == settings.themePaletteStyle.name }.label
     page(
         id = SettingsPageId.APPEARANCE,
         title = stringResource(Res.string.appearance_title),
@@ -88,99 +51,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
         tone = SettingsTone.ORANGE,
         subtitle = stringResource(Res.string.settings_appearance_overview),
     ) {
-        group("theme", stringResource(Res.string.appearance_theme)) {
-            choice(
-                id = "themeMode",
-                title = stringResource(Res.string.theme_mode),
-                valueLabel = themeChoices.first { it.id == selectedThemeMode.name }.label,
-                choices = themeChoices,
-                selectedChoiceId = selectedThemeMode.name,
-            ) { id ->
-                settings.themeMode = ThemeMode.valueOf(id)
-            }
-            val appIconChoices = host.hostChoices[SettingsHostChoice.APP_ICON].orEmpty()
-            if (appIconChoices.isNotEmpty()) {
-                val selectedIconLabel =
-                    host.hostChoiceLabels[SettingsHostChoice.APP_ICON]
-                        ?: appIconChoices.firstOrNull { it.id == settings.appIcon }?.label
-                val onAppIconClick = host.onAppIconClick
-                if (onAppIconClick != null) {
-                    action(
-                        id = "appIcon",
-                        title = stringResource(Res.string.appearance_app_icon),
-                        valueLabel = selectedIconLabel,
-                        choices = appIconChoices,
-                        onClick = onAppIconClick,
-                    )
-                } else {
-                    choice(
-                        id = "appIcon",
-                        title = stringResource(Res.string.appearance_app_icon),
-                        description = stringResource(Res.string.appearance_app_icon_credit),
-                        valueLabel = selectedIconLabel,
-                        choices = appIconChoices,
-                        selectedChoiceId = settings.appIcon,
-                    ) { host.onHostChoiceSelected(SettingsHostChoice.APP_ICON, it) }
-                }
-            }
-            if (host.platform == SettingsPlatform.DESKTOP) {
-                switch(
-                    id = "matugen",
-                    title = stringResource(Res.string.matugen_colors),
-                    description = stringResource(Res.string.matugen_colors_description),
-                    checked = settings.matugenTheme,
-                ) { settings.matugenTheme = it }
-            }
-            val matugenActive = host.platform == SettingsPlatform.DESKTOP && settings.matugenTheme
-            switch(
-                id = "materialYou",
-                title = stringResource(Res.string.material_you),
-                description = stringResource(Res.string.material_you_description),
-                checked = settings.materialYouEnabled,
-                enabled = !matugenActive,
-            ) { settings.materialYouEnabled = it }
-            if (!settings.materialYouEnabled && !matugenActive) {
-                custom(
-                    id = "themeColor",
-                    title = stringResource(Res.string.settings_theme_color),
-                    description = stringResource(Res.string.settings_theme_color_description),
-                ) {
-                    ThemeSeedColorSetting(
-                        title = stringResource(Res.string.settings_theme_color),
-                        description = stringResource(Res.string.settings_theme_color_description),
-                        selectedValue = settings.selectedThemeColor,
-                        onColorSelected = { color ->
-                            settings.selectedThemeColor = color
-                            host.onSeedColorSelected(color)
-                        },
-                    )
-                }
-            }
-            switch(
-                id = "dynamicTheme",
-                title = stringResource(Res.string.song_artwork_colors),
-                description = stringResource(Res.string.song_artwork_colors_description),
-                checked = settings.dynamicTheme,
-                enabled = settings.materialYouEnabled && !matugenActive,
-            ) { settings.dynamicTheme = it }
-            choice(
-                id = "paletteStyle",
-                title = stringResource(Res.string.theme_palette_style),
-                valueLabel = selectedPalette,
-                choices = paletteChoices,
-                selectedChoiceId = settings.themePaletteStyle.name,
-                description = stringResource(Res.string.settings_palette_style_summary),
-                enabled = !matugenActive,
-            ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
-            if (SettingsPageId.FONTS in host.availablePages) {
-                navigation(
-                    id = "fonts",
-                    title = stringResource(Res.string.fonts),
-                    destination = SettingsPageId.FONTS,
-                    description = stringResource(Res.string.settings_fonts_overview),
-                )
-            }
-        }
         group("listAppearance", stringResource(Res.string.appearance_misc)) {
             switch(
                 id = "multilineSongTitles",
@@ -397,46 +267,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             }
         }
         if (host.platform != SettingsPlatform.DESKTOP) {
-            group("playerAppearance", stringResource(Res.string.appearance_player)) {
-                if (SettingsPageId.PLAYER_STYLE in host.availablePages) {
-                    navigation(
-                        id = "playerStyle",
-                        title = stringResource(Res.string.appearance_player_style),
-                        destination = SettingsPageId.PLAYER_STYLE,
-                        description = stringResource(Res.string.appearance_player_style_description),
-                    )
-                }
-                if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
-                    navigation(
-                        id = "playerArtwork",
-                        title = stringResource(Res.string.artwork),
-                        destination = SettingsPageId.PLAYER_ARTWORK,
-                        description = stringResource(Res.string.settings_artwork_overview),
-                    )
-                }
-                if (SettingsPageId.MINI_PLAYER_STYLE in host.availablePages) {
-                    navigation(
-                        id = "miniPlayerStyle",
-                        title = stringResource(Res.string.appearance_mini_player),
-                        destination = SettingsPageId.MINI_PLAYER_STYLE,
-                        description = stringResource(Res.string.settings_mini_player_overview),
-                    )
-                }
-                switch(
-                    id = "playVideosInMiniPlayer",
-                    title = stringResource(Res.string.appearance_play_videos_in_mini_player),
-                    description =
-                        stringResource(
-                            if (settings.musicVideoPlaybackEnabled) {
-                                Res.string.appearance_play_videos_in_mini_player_desc
-                            } else {
-                                Res.string.mini_player_video_prerequisite
-                            },
-                        ),
-                    enabled = settings.musicVideoPlaybackEnabled,
-                    checked = settings.playVideosInMiniPlayer,
-                ) { settings.playVideosInMiniPlayer = it }
-            }
             group("tabs", stringResource(Res.string.appearance_navigation_tabs)) {
                 switch(
                     id = "showHomeTab",
@@ -535,26 +365,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         description = stringResource(Res.string.voice_search_setting_desc),
                         checked = settings.voiceSearchEnabled,
                     ) { settings.voiceSearchEnabled = it }
-                }
-            }
-        }
-        if (host.platform == SettingsPlatform.DESKTOP) {
-            group("playerAppearance", stringResource(Res.string.appearance_player)) {
-                if (SettingsPageId.PLAYER_STYLE in host.availablePages) {
-                    navigation(
-                        id = "playerStyle",
-                        title = stringResource(Res.string.appearance_player_style),
-                        destination = SettingsPageId.PLAYER_STYLE,
-                        description = stringResource(Res.string.appearance_player_style_description),
-                    )
-                }
-                if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
-                    navigation(
-                        id = "playerArtwork",
-                        title = stringResource(Res.string.artwork),
-                        destination = SettingsPageId.PLAYER_ARTWORK,
-                        description = stringResource(Res.string.settings_artwork_overview),
-                    )
                 }
             }
         }

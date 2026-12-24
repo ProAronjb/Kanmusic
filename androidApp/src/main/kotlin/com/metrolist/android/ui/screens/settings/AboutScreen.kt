@@ -42,17 +42,29 @@ fun AndroidAboutScreen(
 
     AboutScreen(
         logo = painterResource(Res.drawable.logo),
-        appName = stringResource(Res.string.app_name),
+        appName = "Kanyon Play",
         version = BuildConfig.VERSION_NAME,
         isDebug = BuildConfig.DEBUG,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
         bottomInset = miniPlayerInset,
         onNavigateBack = onNavigateBack.takeUnless { LocalSettingsPageHasTopBar.current },
         onOpenCommunityLink = { link ->
+            val targetUrl =
+                when {
+                    link.url.contains("MetrolistGroup/Metrolist", ignoreCase = true) -> {
+                        "https://github.com/ProAronjb/Kanmusic"
+                    }
+                    link.url.contains("metrolist.cc", ignoreCase = true) ||
+                        link.url.contains("metrolist.app", ignoreCase = true) ||
+                        link.url.contains("metroserver", ignoreCase = true) -> {
+                        return@AboutScreen
+                    }
+                    else -> link.url
+                }
             if (link.kind == AboutCommunityLinkKind.DISCORD) {
-                val _ = runCatching { context.openDiscordUrl(link.url) }
+                val _ = runCatching { context.openDiscordUrl(targetUrl) }
             } else {
-                val _ = runCatching { uriHandler.openUri(link.url) }
+                val _ = runCatching { uriHandler.openUri(targetUrl) }
             }
         },
         onDevtoolsUnlocked = onDevtoolsUnlocked,

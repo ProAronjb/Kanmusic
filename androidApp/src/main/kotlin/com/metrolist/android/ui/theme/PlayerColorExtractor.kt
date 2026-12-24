@@ -101,16 +101,25 @@ object PlayerColorExtractor {
         fallbackColor: Color,
     ): PlayerArtworkColors {
         val dominant = colors.maxByOrNull { it.value }?.key?.let(::Color) ?: fallbackColor
-        val best = colors.maxByOrNull { (argb, population) -> calculateColorWeight(argb, population) }?.key?.let(::Color)
+        val sortedByWeight = colors.entries.sortedByDescending { (argb, population) -> calculateColorWeight(argb, population) }
+        val best = sortedByWeight.firstOrNull()?.key?.let(::Color)
+        val secondaryRaw = sortedByWeight.drop(1).firstOrNull()?.key?.let(::Color) ?: dominant
         val hsv = best?.toHsv()
         val vibrant = hsv != null && hsv[1] > 0.25f && hsv[2] > 0.2f && hsv[2] < 0.9f
-        val primary = enhanceColorVividness(if (vibrant) best else dominant, if (vibrant) 1.3f else 1.1f)
+        val primary = enhanceColorVividness(if (vibrant) best else dominant, if (vibrant) 1.25f else 1.05f)
+        val secondary = enhanceColorVividness(secondaryRaw, 1.05f)
         return PlayerArtworkColors(
             dominant = dominant,
             gradient =
                 listOf(
                     primary,
-                    primary.copy(red = primary.red * 0.6f, green = primary.green * 0.6f, blue = primary.blue * 0.6f),
+                    Color(
+                        red = (primary.red * 0.65f + secondary.red * 0.35f) * 0.78f,
+                        green = (primary.green * 0.65f + secondary.green * 0.35f) * 0.78f,
+                        blue = (primary.blue * 0.65f + secondary.blue * 0.35f) * 0.78f,
+                    ),
+                    secondary.copy(red = secondary.red * 0.45f, green = secondary.green * 0.45f, blue = secondary.blue * 0.45f),
+                    primary.copy(red = primary.red * 0.18f, green = primary.green * 0.18f, blue = primary.blue * 0.18f),
                     Color.Black,
                 ),
         )

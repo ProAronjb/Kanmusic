@@ -28,6 +28,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -159,163 +161,156 @@ internal fun PlayerBottomControls(
                 Spacer(modifier = Modifier.height(if (compactHandleSpace) 8.dp else 16.dp))
             }
         }
-        Row(
+        Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (onCollapse != null) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween,
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 4.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (onCollapse != null) {
-                FilledTonalIconButton(
-                    onClick = {
-                        hapticManager.perform(HapticEvent.PRESS)
-                        onCollapse()
-                    },
-                    shapes = IconButtonDefaults.shapes(shape = CircleShape),
+            // Slim Apple Music-style volume slider row.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeDown,
+                    contentDescription = stringResource(Res.string.mute),
+                    tint = Color.White.copy(alpha = 0.55f),
                     modifier =
                         Modifier
-                            .size(touchTarget)
-                            .focusedPlayerBorder(CircleShape)
-                            .playerControlBlend(),
+                            .size(18.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                hapticManager.perform(HapticEvent.PRESS)
+                                if (volume > 0.01f) {
+                                    playerConnection?.setVolume(0f)
+                                } else {
+                                    playerConnection?.setVolume(lastAudibleVolume.coerceAtLeast(0.25f))
+                                }
+                            },
+                )
+                Slider(
+                    value = volume.coerceIn(0f, 1f),
+                    onValueChange = { newVolume -> playerConnection?.setVolume(newVolume.coerceIn(0f, 1f)) },
+                    modifier = Modifier.weight(1f).height(24.dp),
                     colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
+                        SliderDefaults.colors(
+                            thumbColor = Color.Transparent,
+                            activeTrackColor = Color.White.copy(alpha = 0.85f),
+                            inactiveTrackColor = Color.White.copy(alpha = 0.22f),
                         ),
-                ) {
-                    Icon(
-                        MetrolistIcons.Outlined.KeyboardArrowDown,
-                        contentDescription = stringResource(Res.string.collapse),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-
-            // With a leading collapse button the group sits centered between the two side buttons.
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = if (onCollapse != null) Alignment.Center else Alignment.CenterStart,
-            ) {
-                PlayerConnectedButtonGroup(
-                    onQueueClick = onOpenQueue,
-                    onLyricsClick = {
-                        Logger.d("Haptics", "Trigger PlayerScreen lyrics button click")
-                        hapticManager.toggle(!isLyricsVisible)
-                        onIsLyricsVisibleChange(!isLyricsVisible)
-                    },
-                    isLyricsActive = isLyricsVisible,
-                    isQueueActive = false,
-                    compact = false,
-                    volume = volume,
-                    onVolumeChange = { newVolume -> playerConnection?.setVolume(newVolume) },
-                    onShuffleClick =
-                        onToggleShuffle?.takeUnless { isListenTogetherGuest }?.let { toggleShuffle ->
-                            {
-                                Logger.d("Haptics", "Trigger PlayerScreen shuffle button click")
-                                hapticManager.toggle(!isShuffleOn)
-                                toggleShuffle()
-                            }
-                        },
-                    isShuffled = isShuffleOn,
-                    onRepeatClick =
-                        if (!isListenTogetherGuest) {
-                            {
-                                Logger.d("Haptics", "Trigger PlayerScreen repeat button click")
+                )
+                Icon(
+                    imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = stringResource(Res.string.volume),
+                    tint = Color.White.copy(alpha = 0.55f),
+                    modifier =
+                        Modifier
+                            .size(18.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
                                 hapticManager.perform(HapticEvent.PRESS)
-                                onToggleRepeat()
-                            }
-                        } else {
-                            null
-                        },
-                    repeatMode =
-                        when (repeatMode) {
-                            1 -> RepeatMode.ONE
-                            2 -> RepeatMode.ALL
-                            else -> RepeatMode.OFF
-                        },
-                    onSleepTimerClick =
-                        if (showSleepTimerButton && !isListenTogetherGuest) {
-                            {
-                                hapticManager.perform(HapticEvent.PRESS)
-                                onShowSleepTimer()
-                            }
-                        } else {
-                            null
-                        },
-                    isSleepTimerActive = sleepTimerState.isActive,
-                    sleepTimerDisplay =
-                        sleepTimerState.remainingMs
-                            ?.takeIf { sleepTimerState.isActive }
-                            ?.let(::formatSleepTimerRemaining),
-                    sleepTimerContentDescription = sleepTimerContentDescription(sleepTimerState),
-                    onDeviceConnectClick = onDeviceConnectClick,
-                    isDeviceConnectActive = isDeviceConnectActive,
-                    onCastClick = onCastClick,
-                    isCasting = isCasting,
-                    onVideoClick = onVideoClick,
-                    isVideoActive = isVideoActive,
-                    isVideoEnabled = isVideoEnabled,
-                    touchTarget = touchTarget,
+                                playerConnection?.setVolume(1f)
+                            },
                 )
             }
 
+            // Apple Music-style 3-icon bottom utility row: Lyrics | Output/Cast | Queue.
             Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (isListenTogetherGuest) {
-                    IconButton(
-                        onClick = {
-                            hapticManager.perform(HapticEvent.PRESS)
-                            if (volume > 0.01f) {
-                                playerConnection?.setVolume(0f)
-                            } else {
-                                playerConnection?.setVolume(lastAudibleVolume.coerceAtLeast(0.25f))
-                            }
-                        },
-                        modifier = Modifier.size(touchTarget),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector =
-                                if (volume > 0.01f) {
-                                    MetrolistIcons.AutoMirrored.Filled.VolumeUp
-                                } else {
-                                    MetrolistIcons.AutoMirrored.Filled.VolumeOff
-                                },
-                            contentDescription = stringResource(if (volume > 0.01f) Res.string.mute else Res.string.unmute),
-                            modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                FilledTonalIconButton(
-                    onClick = {
-                        hapticManager.perform(HapticEvent.PRESS)
-                        onShowPlayerMenu()
-                    },
-                    shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                val lyricsActive = isLyricsVisible
+                Box(
                     modifier =
                         Modifier
-                            .size(touchTarget)
-                            .focusedPlayerBorder(CircleShape)
-                            .navigationPopupSource()
-                            .playerControlBlend(),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
-                        ),
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (lyricsActive) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                Logger.d("Haptics", "Trigger PlayerScreen lyrics button click")
+                                hapticManager.toggle(!isLyricsVisible)
+                                onIsLyricsVisibleChange(!isLyricsVisible)
+                            },
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        MetrolistIcons.Default.MoreVert,
-                        contentDescription = stringResource(Res.string.more_options),
+                        imageVector = MetrolistIcons.Outlined.Lyrics,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = if (lyricsActive) 1f else 0.65f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
+                val outputClick = onCastClick ?: onDeviceConnectClick
+                val outputActive = isCasting || isDeviceConnectActive
+                Box(
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (outputActive) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                            .clickable(
+                                enabled = outputClick != null,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                hapticManager.perform(HapticEvent.PRESS)
+                                outputClick?.invoke()
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.Cast,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = if (outputActive) 1f else 0.65f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
+                val hasQueueModeActive = isShuffleOn || repeatMode != 0
+                Box(
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                hapticManager.perform(HapticEvent.PRESS)
+                                onOpenQueue()
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = if (hasQueueModeActive) 1f else 0.65f),
                         modifier = Modifier.size(24.dp),
                     )
+                    if (hasQueueModeActive) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 5.dp)
+                                    .size(4.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White),
+                        )
+                    }
                 }
             }
         }

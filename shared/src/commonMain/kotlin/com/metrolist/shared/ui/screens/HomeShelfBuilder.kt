@@ -123,57 +123,7 @@ object HomeShelfBuilder {
             fun <T : YTItem> List<T>.withoutEarlierShelfItems(): List<T> =
                 if (includeHidden) this else filter { seenItemKeys.add(canonicalHomeItemId(it)) }
 
-            if (isVisible("speed_dial", text.speedDial)) {
-                // Speed Dial recommendations are drawn from the other shelves, so hiding a shelf must hide its items here too.
-                val hiddenItemIds =
-                    if (includeHidden) {
-                        emptySet()
-                    } else {
-                        speedDialHiddenItemIds(
-                            state = state,
-                            titles =
-                                HomeShelfTitles(
-                                    keepListening = text.keepListening,
-                                    quickPicks = text.quickPicks,
-                                    forgottenFavorites = text.forgottenFavorites,
-                                    newReleases = text.newReleases,
-                                    charts = text.charts,
-                                    albumCharts = text.albumCharts,
-                                    editorialPlaylists = text.editorialPlaylists,
-                                ),
-                            isVisible = Settings.shared::canRecommendFromHomeSection,
-                        )
-                    }
-                val uniqueSpeedDial =
-                    state.speedDialItems
-                        .distinctBy(::canonicalHomeItemId)
-                        .filter { item ->
-                            val isPinned = item.id in state.speedDialPinnedIds
-                            isPinned ||
-                                (
-                                    !(item is PlaylistItem && (item.isEditable || canonicalHomeItemId(item) in userPlaylistIds)) &&
-                                        canonicalHomeItemId(item) !in hiddenItemIds
-                                )
-                        }
-                if (uniqueSpeedDial.isNotEmpty()) {
-                    text.speedDial
-                        .trim()
-                        .lowercase()
-                        .takeIf { it.isNotBlank() }
-                        ?.let { seenShelfTitles.add(it) }
-                    add(
-                        HomeShelf(
-                            key = "speed_dial",
-                            title = text.speedDial,
-                            items = uniqueSpeedDial,
-                            style = HomeShelfStyle.SPEED_DIAL,
-                            rows = 3,
-                            speedDialPinnedIds = state.speedDialPinnedIds,
-                            speedDialSurprisePinned = state.speedDialSurprisePinned,
-                        ),
-                    )
-                }
-            }
+            // Speed Dial shelf removed by design.
 
             if (isVisible("keep_listening", text.keepListening)) {
                 val listenAgainSection =
@@ -467,7 +417,8 @@ object HomeShelfBuilder {
                     }
                 }
             }
-        }.map { shelf ->
+        }.filterNot(::isExcludedHomeShelf)
+            .map { shelf ->
             val match = sourceWithRankFor(shelf)
             val source = match?.first
             val enriched =
@@ -506,10 +457,15 @@ object HomeShelfBuilder {
         }.sortedBy { it.first }
             .map { it.second }
             .filterRenderable(pageWidth)
-            .filter { isVisible(it.visibilityKey, it.title, it.legacyVisibilityKey) } +
+            .filter { isVisible(it.visibilityKey, it.title, it.legacyVisibilityKey) }
+            .filterNot(::isExcludedHomeShelf) +
             state.chipFeeds.flatMapIndexed { feedIndex, feed ->
                 feed.sections
-                    .filter { it.items.isNotEmpty() && isVisible(it.visibilityKey, it.title, it.legacyVisibilityKey) }
+                    .filter {
+                        it.items.isNotEmpty() &&
+                            isVisible(it.visibilityKey, it.title, it.legacyVisibilityKey) &&
+                            !isExcludedHomeSectionTitle(it.title)
+                    }
                     .mapNotNull { section ->
                         val isQuickPicksSection =
                             section.isQuickPicksSection() || section.title.equals(text.quickPicks, ignoreCase = true)
@@ -543,6 +499,16 @@ object HomeShelfBuilder {
             }
     }
 }
+
+private fun isExcludedHomeSectionTitle(title: String): Boolean {
+    val normalized = title.trim().lowercase()
+    return normalized == "speed dial" || normalized == "from the community"
+}
+
+private fun isExcludedHomeShelf(shelf: HomeShelf): Boolean =
+    shelf.style == HomeShelfStyle.SPEED_DIAL ||
+        shelf.key == "speed_dial" ||
+        isExcludedHomeSectionTitle(shelf.title)
 
 internal fun List<HomeShelf>.filterRenderable(pageWidth: Dp): List<HomeShelf> =
     filter { shelf ->

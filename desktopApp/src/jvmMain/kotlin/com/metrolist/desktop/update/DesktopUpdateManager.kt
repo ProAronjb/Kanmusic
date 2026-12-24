@@ -39,9 +39,9 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 object DesktopUpdateManager {
-    private const val API_BASE = "https://api.github.com/repos/MetrolistGroup/Metrolist"
-    internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
-    private const val REGISTRY_PATH = "Software\\Metrolist\\Desktop"
+    private const val API_BASE = ""
+    internal const val RELEASES_URL = ""
+    private const val REGISTRY_PATH = "Software\\KanyonSix\\KanyonPlay"
     private const val MAX_MANAGER_BYTES = 128L * 1024 * 1024
 
     private val client = sharedOkHttpClient
@@ -59,35 +59,9 @@ object DesktopUpdateManager {
         val inApp: Boolean,
     )
 
-    suspend fun checkForRecovery(): Result<RecoveryRelease?> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val releasesJson = getReleaseJson(RELEASES_URL)
-                // A crash offers the nightly even on the stable channel, since it may already carry the fix.
-                (findUpdate(releasesJson, BuildConfig.APP_VERSION) ?: newNightly(parseReleases(releasesJson), confirm = false))
-                    ?.let {
-                        RecoveryRelease(
-                            it.tagName,
-                            it.installer?.digest,
-                            it.version,
-                            it.url,
-                            it.canInstall(installationRoot() != null),
-                        )
-                    }
-            }
-        }
+    suspend fun checkForRecovery(): Result<RecoveryRelease?> = Result.success(null)
 
-    suspend fun check(): Result<List<GitHubDesktopRelease>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                Settings.shared.lastUpdateCheckAttemptTimestamp = System.currentTimeMillis()
-                val releases = parseReleases(getReleaseJson(RELEASES_URL))
-                currentCoroutineContext().ensureActive()
-                Settings.shared.cachedUpdateReleasesJson = json.encodeToString(releases)
-                Settings.shared.lastUpdateCheckTimestamp = System.currentTimeMillis()
-                releases
-            }.onFailure { if (it is CancellationException) throw it }
-        }
+    suspend fun check(): Result<List<GitHubDesktopRelease>> = Result.success(emptyList())
 
     suspend fun cachedReleases(): List<GitHubDesktopRelease> =
         withContext(Dispatchers.IO) {
@@ -329,7 +303,7 @@ data class GitHubDesktopRelease(
         }
     val url: String get() =
         nightlyAsset?.takeIf { isNightly }?.downloadUrl
-            ?: "https://github.com/MetrolistGroup/Metrolist/releases/tag/$tagName"
+            ?: "https://github.com/ProAronjb/Kanmusic/releases/tag/$tagName"
 
     internal fun canInstall(registeredInstallation: Boolean): Boolean =
         registeredInstallation &&
