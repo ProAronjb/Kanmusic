@@ -1,0 +1,29 @@
+workflows:
+  kanyon-play-ios-unsigned:
+    name: Kanyon Play iOS (Unsigned IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: dev
+          include: true
+          source: true
+    environment:
+      xcode: latest
+      java: 21
+      vars:
+        CONFIGURATION: Release
+    scripts:
+      - name: Initialize git submodules
+        script: |
+          git submodule update --init --recursive
+      - name: Compile shared iOS release framework
+        script: |
+          ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+      - name: Build unsigned Kanyon Play IPA
+        script: |
+          bash scripts/build_ios.sh --ipa
+    artifacts:
+      - dist/Metrolist.ipa
