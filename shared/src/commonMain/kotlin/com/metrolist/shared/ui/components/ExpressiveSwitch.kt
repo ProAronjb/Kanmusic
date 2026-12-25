@@ -5,16 +5,16 @@
 
 package com.metrolist.shared.ui.components
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.metrolist.shared.ui.haptics.HapticEvent
+import androidx.compose.ui.graphics.Color
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
-import com.metrolist.shared.ui.icons.MetrolistIcons
 
+/**
+ * High-contrast Spotify iOS-style switch: pure white thumb on `#1DB954` (on) or `#3E3E3E` (off).
+ */
 @Composable
 fun ExpressiveSwitch(
     checked: Boolean,
@@ -34,20 +34,21 @@ fun ExpressiveSwitch(
             },
         modifier = modifier,
         enabled = enabled,
-        thumbContent = {
-            if (checked) {
-                Icon(
-                    imageVector = MetrolistIcons.Filled.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            } else {
-                Icon(
-                    imageVector = MetrolistIcons.Filled.Close,
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            }
-        },
+        thumbContent = null,
+        colors =
+            SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Color(0xFF1DB954),
+                checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = Color(0xFF3E3E3E),
+                uncheckedBorderColor = Color.Transparent,
+                disabledCheckedThumbColor = Color.White.copy(alpha = 0.5f),
+                disabledCheckedTrackColor = Color(0xFF1DB954).copy(alpha = 0.45f),
+                disabledCheckedBorderColor = Color.Transparent,
+                disabledUncheckedThumbColor = Color.White.copy(alpha = 0.5f),
+                disabledUncheckedTrackColor = Color(0xFF3E3E3E).copy(alpha = 0.45f),
+                disabledUncheckedBorderColor = Color.Transparent,
+            ),
     )
 }

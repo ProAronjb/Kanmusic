@@ -991,70 +991,60 @@ private fun QueueBottomToolbar(
         ?: remember { mutableStateOf(SleepTimerState()) }
     val hapticManager = rememberMetrolistHaptics()
     Row(
-        modifier = modifier.width(240.dp).height(72.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp).height(72.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier = Modifier.width(176.dp).height(72.dp),
-            shape = RoundedCornerShape(36.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (selectionActions != null) {
-                    selectionActions.take(3).forEach { action ->
-                        IconButton(
-                            onClick = {
-                                hapticManager.perform(HapticEvent.PRESS)
-                                action.onClick()
-                            },
-                            enabled = action.enabled,
-                            modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f).navigationPopupSource(),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(action.icon, contentDescription = action.title, tint = MaterialTheme.colorScheme.onSurface)
+            if (selectionActions != null) {
+                selectionActions.take(3).forEach { action ->
+                    Surface(
+                        onClick = {
+                            hapticManager.perform(HapticEvent.PRESS)
+                            action.onClick()
+                        },
+                        enabled = action.enabled,
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFF2E2E2E),
+                        modifier = Modifier.weight(1f).height(64.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(action.icon, contentDescription = action.title, tint = Color.White)
                         }
                     }
-                } else {
-                    IconButton(
-                        onClick = {
-                            hapticManager.perform(HapticEvent.PRESS)
-                            onEvent(QueueEvent.ToggleSleepTimer)
-                        },
-                        modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = MetrolistIcons.Outlined.Bedtime,
-                            contentDescription = sleepTimerContentDescription(sleepTimerState),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            hapticManager.perform(HapticEvent.PRESS)
-                            onEvent(QueueEvent.ToggleShuffle)
-                        },
-                        modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
+                }
+            } else {
+                Surface(
+                    onClick = {
+                        hapticManager.perform(HapticEvent.PRESS)
+                        onEvent(QueueEvent.ToggleShuffle)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFF2E2E2E),
+                    modifier = Modifier.weight(1f).height(64.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = MetrolistIcons.Rounded.Shuffle,
                             contentDescription = stringResource(Res.string.shuffle),
-                            tint = if (isShuffleOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            tint = if (isShuffleOn) Color(0xFF1DB954) else Color.White,
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            hapticManager.perform(HapticEvent.PRESS)
-                            onEvent(QueueEvent.CycleRepeat)
-                        },
-                        modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape, scale = 1f),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
+                }
+                Surface(
+                    onClick = {
+                        hapticManager.perform(HapticEvent.PRESS)
+                        onEvent(QueueEvent.CycleRepeat)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFF2E2E2E),
+                    modifier = Modifier.weight(1f).height(64.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (repeatMode == 1) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
                             contentDescription =
@@ -1065,7 +1055,24 @@ private fun QueueBottomToolbar(
                                         else -> Res.string.repeat_mode_off
                                     },
                                 ),
-                            tint = if (repeatMode == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                            tint = if (repeatMode == 0) Color.White else Color(0xFF1DB954),
+                        )
+                    }
+                }
+                Surface(
+                    onClick = {
+                        hapticManager.perform(HapticEvent.PRESS)
+                        onEvent(QueueEvent.ToggleSleepTimer)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFF2E2E2E),
+                    modifier = Modifier.weight(1f).height(64.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.Bedtime,
+                            contentDescription = sleepTimerContentDescription(sleepTimerState),
+                            tint = if (sleepTimerState.isActive) Color(0xFF1DB954) else Color.White,
                         )
                     }
                 }

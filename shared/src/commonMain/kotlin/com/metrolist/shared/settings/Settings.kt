@@ -796,9 +796,9 @@ class Settings(
 
     var showLikedPlaylist by preference(true)
     var showDownloadedPlaylist by preference(true)
-    var showTopPlaylist by preference(true)
-    var showUploadedPlaylist by preference(true)
-    var showCachedPlaylist by preference(true)
+    var showTopPlaylist by preference(false)
+    var showUploadedPlaylist by preference(false)
+    var showCachedPlaylist by preference(false)
 
     var songCacheEnabled by preference(true)
     var maxSongCacheSize by preference(1024)

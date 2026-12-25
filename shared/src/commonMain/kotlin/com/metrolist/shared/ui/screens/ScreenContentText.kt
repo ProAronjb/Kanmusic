@@ -254,40 +254,7 @@ fun libraryAutoPlaylists(hasNewUploads: Boolean = false): List<LibraryAutoPlayli
                     ),
                 )
             }
-            if (Settings.shared.showTopPlaylist) {
-                val (title, subtitle) = checkNotNull(libraryAutoPlaylistLabels("top100"))
-                add(
-                    LibraryAutoPlaylist(
-                        "top100",
-                        title,
-                        subtitle,
-                        MetrolistIcons.AutoMirrored.Outlined.TrendingUp,
-                    ),
-                )
-            }
-            if (Settings.shared.showCachedPlaylist) {
-                val (title, subtitle) = checkNotNull(libraryAutoPlaylistLabels("cached"))
-                add(
-                    LibraryAutoPlaylist(
-                        "cached",
-                        title,
-                        subtitle,
-                        MetrolistIcons.Outlined.Cached,
-                    ),
-                )
-            }
-            if (Settings.shared.showUploadedPlaylist) {
-                val (title, subtitle) = checkNotNull(libraryAutoPlaylistLabels("uploaded"))
-                add(
-                    LibraryAutoPlaylist(
-                        "uploaded",
-                        title,
-                        subtitle,
-                        MetrolistIcons.Outlined.CloudUpload,
-                        badge = newLabel.takeIf { hasNewUploads },
-                    ),
-                )
-            }
+            // My top 100, Cached, and Uploaded are intentionally excluded from Your Library (disk caching stays active).
         }
     return remember(playlists) { playlists }
 }

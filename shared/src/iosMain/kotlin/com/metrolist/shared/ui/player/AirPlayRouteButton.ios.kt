@@ -8,6 +8,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVKit.AVRoutePickerView
 import platform.UIKit.UIColor
+import platform.UIKit.UIView
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -15,17 +16,30 @@ actual fun AirPlayRouteButton(modifier: Modifier) {
     UIKitView(
         factory = {
             AVRoutePickerView().apply {
-                tintColor = UIColor.whiteColor.colorWithAlphaComponent(0.85)
+                backgroundColor = UIColor.clearColor
+                opaque = false
+                tintColor = UIColor.whiteColor
                 activeTintColor =
-                    UIColor.colorWithRed(
-                        red = 29.0 / 255.0,
-                        green = 185.0 / 255.0,
-                        blue = 84.0 / 255.0,
+                    UIColor(
+                        red = 0.114,
+                        green = 0.725,
+                        blue = 0.329,
                         alpha = 1.0,
                     )
                 prioritizesVideoDevices = false
-                backgroundColor = UIColor.clearColor
+                // Ensure any internal button subviews remain transparent over the dark player.
+                subviews.forEach { child ->
+                    (child as? UIView)?.apply {
+                        backgroundColor = UIColor.clearColor
+                        opaque = false
+                    }
+                }
             }
+        },
+        update = { picker ->
+            picker.backgroundColor = UIColor.clearColor
+            picker.opaque = false
+            picker.tintColor = UIColor.whiteColor
         },
         modifier = modifier.size(32.dp),
     )

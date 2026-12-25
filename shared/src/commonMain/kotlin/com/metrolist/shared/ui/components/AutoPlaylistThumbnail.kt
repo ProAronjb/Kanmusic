@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -33,6 +35,35 @@ fun AutoPlaylistThumbnail(
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape,
 ) {
+    if (iconIdentifier == AUTO_PLAYLIST_ICON_LIKED) {
+        BoxWithConstraints(
+            modifier =
+                modifier
+                    .clip(shape)
+                    .background(
+                        Brush.linearGradient(
+                            colors =
+                                listOf(
+                                    Color(0xFF450AF5),
+                                    Color(0xFF7B78E8),
+                                    Color(0xFFC4EFD9),
+                                ),
+                            start = Offset.Zero,
+                            end = Offset.Infinite,
+                        ),
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            val iconSize = minOf(maxWidth, maxHeight) * 0.44f
+            Icon(
+                imageVector = MetrolistIcons.Filled.Favorite,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(iconSize),
+            )
+        }
+        return
+    }
     libraryCover(iconIdentifier)?.let { cover ->
         Image(painterResource(cover), null, modifier.clip(shape), contentScale = ContentScale.Crop)
         return

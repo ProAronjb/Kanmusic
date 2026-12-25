@@ -310,10 +310,11 @@ fun SearchBar(
         if (!isWide && !isTv) {
             val searchBarColors =
                 SearchBarDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = Color.White,
                 )
             Surface(
-                shape = SearchBarDefaults.inputFieldShape,
+                shape = RoundedCornerShape(6.dp),
+                color = Color.White,
                 content = {
                     SearchBarDefaults.InputField(
                         textFieldState = textFieldState,
@@ -323,13 +324,14 @@ fun SearchBar(
                             Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester),
-                        placeholder = { Text(text = placeholder, maxLines = 1, overflow = TextOverflow.Clip) },
+                        placeholder = { Text(text = placeholder, color = Color(0xFF4A4A4A), maxLines = 1, overflow = TextOverflow.Clip) },
                         leadingIcon = {
                             if (isQuerySubmitted) {
                                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
                                     Icon(
                                         imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                         contentDescription = backLabel,
+                                        tint = Color.Black,
                                         modifier = Modifier.size(24.dp),
                                     )
                                 }
@@ -337,6 +339,7 @@ fun SearchBar(
                                 Icon(
                                     imageVector = MetrolistIcons.Default.Search,
                                     contentDescription = null,
+                                    tint = Color.Black,
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
@@ -344,7 +347,7 @@ fun SearchBar(
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = onClear, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                                    Icon(imageVector = MetrolistIcons.Default.Clear, contentDescription = clearLabel)
+                                    Icon(imageVector = MetrolistIcons.Default.Clear, contentDescription = clearLabel, tint = Color.Black)
                                 }
                             } else if (onMicrophoneClick != null) {
                                 IconButton(
