@@ -358,6 +358,7 @@ fun SearchBar(
                                     Icon(
                                         imageVector = MetrolistIcons.Rounded.Mic,
                                         contentDescription = microphoneContentDescription,
+                                        tint = Color.Black,
                                         modifier = Modifier.size(24.dp),
                                     )
                                 }
@@ -367,7 +368,6 @@ fun SearchBar(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                color = searchBarColors.containerColor,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
             )
