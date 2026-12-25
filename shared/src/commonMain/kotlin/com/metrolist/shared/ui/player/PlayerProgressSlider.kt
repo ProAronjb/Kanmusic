@@ -209,7 +209,7 @@ internal fun PlayerProgressSlider(
                 isDraggingSlider = false
             },
             enabled = canSeek && !isLive && duration > 0L,
-            showThumb = isDraggingSlider,
+            showThumb = true,
             isPlaying = isPlaying && !isPlaybackLoading,
             bufferedFraction = if (isLive) 1f else bufferedProgress,
             animate = active,

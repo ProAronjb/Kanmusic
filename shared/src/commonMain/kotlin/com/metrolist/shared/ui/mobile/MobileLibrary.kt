@@ -396,14 +396,7 @@ internal fun MobileLibrary(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (onCreatePlaylist != null) {
-            ScrollingAddButton(
-                label = stringResource(Res.string.new_playlist),
-                onClick = onCreatePlaylist,
-                state = rememberScrollingFabState(libraryGridState),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomContentPadding).padding(16.dp),
-            )
-        }
+        // Floating "+ New playlist" FAB removed for clean Spotify Library layout.
     }
 }
 

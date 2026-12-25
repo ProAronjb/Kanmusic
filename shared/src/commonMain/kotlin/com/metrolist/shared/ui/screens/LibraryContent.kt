@@ -812,22 +812,7 @@ private fun LibraryHeader(
     var gridSizeMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
-    val filterOptions =
-        when {
-            selectedFilter == LibraryFilter.ALBUMS -> {
-                listOf(LibraryFilter.ALBUMS)
-            }
-
-            selectedFilter == LibraryFilter.PODCASTS && !Settings.shared.hidePodcasts -> {
-                listOf(LibraryFilter.PODCASTS)
-            }
-
-            else -> {
-                LibraryFilter.entries
-                    .filterNot { it == LibraryFilter.TRACKS || (it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts) } +
-                    LibraryFilter.TRACKS
-            }
-        }
+    val filterOptions = listOf(LibraryFilter.PLAYLISTS, LibraryFilter.ARTISTS)
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipShelf(

@@ -161,73 +161,53 @@ internal fun PlayerBottomControls(
                 Spacer(modifier = Modifier.height(if (compactHandleSpace) 8.dp else 16.dp))
             }
         }
-        // Spacious Spotify-style bottom utility row: Output/Cast on left; Lyrics and Queue on right.
+        // Exact Spotify bottom utility row: native iOS AirPlay on left; Share and Queue on right.
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
-                    .padding(top = 6.dp, bottom = 12.dp),
+                    .padding(top = 6.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val outputClick = onCastClick ?: onDeviceConnectClick
-            val outputActive = isCasting || isDeviceConnectActive
             Box(
-                modifier =
-                    Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            enabled = outputClick != null,
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            hapticManager.perform(HapticEvent.PRESS)
-                            outputClick?.invoke()
-                        },
+                modifier = Modifier.size(44.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Icon(
-                    imageVector = MetrolistIcons.Outlined.Cast,
-                    contentDescription = null,
-                    tint = if (outputActive) Color(0xFF1DB954) else Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(24.dp),
-                )
+                AirPlayRouteButton()
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val lyricsActive = isLyricsVisible
                 Box(
                     modifier =
                         Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                             ) {
-                                Logger.d("Haptics", "Trigger PlayerScreen lyrics button click")
-                                hapticManager.toggle(!isLyricsVisible)
-                                onIsLyricsVisibleChange(!isLyricsVisible)
+                                hapticManager.perform(HapticEvent.PRESS)
+                                onShowPlayerMenu()
                             },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = MetrolistIcons.Outlined.Lyrics,
+                        imageVector = MetrolistIcons.Outlined.Share,
                         contentDescription = null,
-                        tint = if (lyricsActive) Color(0xFF1DB954) else Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(24.dp),
+                        tint = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
 
                 Box(
                     modifier =
                         Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -242,7 +222,7 @@ internal fun PlayerBottomControls(
                         imageVector = MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }

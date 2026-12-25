@@ -3,74 +3,42 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.metrolist.shared.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -79,36 +47,24 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import com.metrolist.shared.constants.MiniPlayerHeight
-import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
-import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.loading
-import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
-import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.model.SongItem
-import com.metrolist.shared.model.isLive
-import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.previewThumbnailUrl
-import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.images.AsyncImage
-import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
+import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.theme.getGradientColors
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
-import com.metrolist.shared.ui.utils.artworkBlur
-import com.metrolist.shared.ui.utils.supportsNativeBlur
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.absoluteValue
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Flat Spotify-style mini-player with zero live blur, zero shadows, and draw-phase-only progress.
+ * Reads [positionMs] strictly inside [drawBehind] so playback ticks never trigger recomposition.
+ */
 @Composable
 fun MiniPlayer(
     song: SongItem,
@@ -136,381 +92,131 @@ fun MiniPlayer(
     val haptics = rememberMetrolistHaptics()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val active = isActive && lifecycleState == Lifecycle.State.RESUMED
-    val marqueeModifier = rememberTrackMarquee(song.id, active, 3_000L)
-    // Hard-enforce a single flat Spotify-style mini-player regardless of saved MiniPlayerType.
-    val isModern = true
-    val isVideoSong = song.isVideoSong
-    val cornerRadius = 8.dp
-
-    val useSolidBlack = false
-    val useBlur = false
-    val useGradient = false
-    val baseSeedColor = Color(0xFF282828)
     val artworkSeedColor = if (active) rememberArtworkSeedColor(song.thumbnail) else null
-    val effectiveSeedColor = artworkSeedColor ?: baseSeedColor
-    val gradientColors = remember(effectiveSeedColor) { getGradientColors(effectiveSeedColor) }
-
     val backgroundColor =
         remember(artworkSeedColor) {
             if (artworkSeedColor != null) {
                 Color(
-                    red = artworkSeedColor.red * 0.24f + 0.08f,
-                    green = artworkSeedColor.green * 0.24f + 0.08f,
-                    blue = artworkSeedColor.blue * 0.24f + 0.08f,
+                    red = (artworkSeedColor.red * 0.28f + 0.08f).coerceIn(0f, 1f),
+                    green = (artworkSeedColor.green * 0.28f + 0.08f).coerceIn(0f, 1f),
+                    blue = (artworkSeedColor.blue * 0.28f + 0.08f).coerceIn(0f, 1f),
                     alpha = 1f,
                 )
             } else {
                 Color(0xFF282828)
             }
         }
-    val contentColor = Color.White
-    val secondaryContentColor = Color(0xFFB3B3B3)
-    val buttonBorderColor = Color.White.copy(alpha = 0.2f)
-
+    val artistNames = remember(song.id, song.artists) { song.artists.displayNames() }
     val layoutDirection = LocalLayoutDirection.current
-    val playbackAction = stringResource(if (isPlaying) Res.string.pause else Res.string.play)
-    val coroutineScope = rememberCoroutineScope()
-    var dragOffsetX by remember { mutableFloatStateOf(0f) }
-    var returnAnimation by remember { mutableStateOf<Job?>(null) }
-    val sensitivityFactor = (173f - Settings.shared.swipeSensitivity.coerceIn(0f, 100f)) / 100f
-    val swipeThreshold = with(LocalDensity.current) { 80.dp.toPx() } * sensitivityFactor
-    val progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f }
+    val swipeThreshold = with(LocalDensity.current) { 72.dp.toPx() }
+    var dragAccumulator by remember(song.id) { mutableFloatStateOf(0f) }
+    val shape = RoundedCornerShape(6.dp)
+    val trackBgColor = Color.White.copy(alpha = 0.22f)
+    val trackFillColor = Color.White
 
-    PlayerSheetSurface(
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(if (isModern) modernMiniPlayerHeight(LocalDensity.current) else MiniPlayerHeight)
-                .padding(horizontal = if (isModern) ModernMiniPlayerHorizontalPadding else 0.dp)
-                .graphicsLayer {
-                    translationX = dragOffsetX
-                }.pointerInput(canSkipNext, canSkipPrevious, layoutDirection, swipeThreshold) {
+                .padding(horizontal = 8.dp)
+                .height(56.dp)
+                .clip(shape)
+                .background(backgroundColor)
+                .pointerInput(song.id, canSkipNext, canSkipPrevious, layoutDirection, swipeThreshold) {
                     detectHorizontalDragGestures(
-                        onDragStart = {
-                            returnAnimation?.cancel()
-                            dragOffsetX = 0f
-                        },
+                        onDragStart = { dragAccumulator = 0f },
+                        onHorizontalDrag = { _, dragAmount -> dragAccumulator += dragAmount },
                         onDragEnd = {
-                            val logicalOffset = if (layoutDirection == LayoutDirection.Rtl) -dragOffsetX else dragOffsetX
-                            if (logicalOffset < -swipeThreshold && canSkipNext) {
+                            val logical = if (layoutDirection == LayoutDirection.Rtl) -dragAccumulator else dragAccumulator
+                            if (logical < -swipeThreshold && canSkipNext) {
                                 onSkipNext()
-                            } else if (logicalOffset > swipeThreshold && canSkipPrevious) {
+                            } else if (logical > swipeThreshold && canSkipPrevious) {
                                 onSkipPrevious()
                             }
-                            returnAnimation?.cancel()
-                            returnAnimation =
-                                coroutineScope.launch {
-                                    Animatable(dragOffsetX).animateTo(
-                                        targetValue = 0f,
-                                        animationSpec =
-                                            spring(
-                                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                stiffness = Spring.StiffnessLow,
-                                            ),
-                                    ) {
-                                        dragOffsetX = value
-                                    }
-                                }
+                            dragAccumulator = 0f
                         },
-                        onDragCancel = {
-                            returnAnimation?.cancel()
-                            returnAnimation =
-                                coroutineScope.launch {
-                                    Animatable(dragOffsetX).animateTo(0f) { dragOffsetX = value }
-                                }
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            dragOffsetX += dragAmount
-                            change.consume()
-                        },
+                        onDragCancel = { dragAccumulator = 0f },
                     )
+                }.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onExpand,
+                ).drawBehind {
+                    val lineHeightPx = 2.dp.toPx()
+                    val y = size.height - lineHeightPx
+                    drawRect(
+                        color = trackBgColor,
+                        topLeft = Offset(0f, y),
+                        size = Size(size.width, lineHeightPx),
+                    )
+                    if (durationMs > 0L) {
+                        val fraction = (positionMs().toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                        drawRect(
+                            color = trackFillColor,
+                            topLeft = Offset(0f, y),
+                            size = Size(size.width * fraction, lineHeightPx),
+                        )
+                    }
                 },
-        onClick = onExpand,
-        cornerRadius = cornerRadius,
-        elevation = 8.dp,
-        color = backgroundColor,
-        border =
-            BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-            ),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (useBlur) {
-                if (!supportsNativeBlur()) {
-                    BlurredArtworkBackground(
-                        url = song.previewThumbnailUrl,
-                        modifier = Modifier.fillMaxSize(),
-                        blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
-                        crossfade = true,
-                    )
-                } else {
-                    AsyncImage(
-                        url = song.previewThumbnailUrl,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize().artworkBlur(24.dp, backgroundColor),
-                        contentScale = ContentScale.Crop,
+        Row(
+            modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(
+                url = song.previewThumbnailUrl ?: song.thumbnail,
+                contentDescription = song.title,
+                contentScale = ContentScale.Crop,
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF181818)),
+            )
+
+            Spacer(Modifier.width(10.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = song.title,
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (artistNames.isNotBlank()) {
+                    Text(
+                        text = artistNames,
+                        color = Color(0xFFB3B3B3),
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
-                )
-            } else if (useGradient) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(Brush.horizontalGradient(gradientColors))
-                            .background(Color.Black.copy(alpha = 0.2f)),
-                )
             }
 
-            if (isModern) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                ) {
-                    val trackColor = buttonBorderColor.copy(alpha = 0.2f)
-                    val primaryColor = MaterialTheme.colorScheme.primary
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier =
-                            Modifier
-                                .size(48.dp)
-                                .drawWithCache {
-                                    val strokeWidthPx = 3.dp.toPx()
-                                    val inset = strokeWidthPx / 2
-                                    val outline =
-                                        Path().apply {
-                                            addRoundRect(
-                                                RoundRect(inset, inset, size.width - inset, size.height - inset, CornerRadius(6.dp.toPx())),
-                                                direction = Path.Direction.Clockwise,
-                                            )
-                                        }
-                                    val measure = PathMeasure().apply { setPath(outline, false) }
-                                    val playedOutline = Path()
-                                    onDrawWithContent {
-                                        drawContent()
-                                        if (isVideoSong) {
-                                            drawPath(outline, trackColor, style = Stroke(strokeWidthPx))
-                                            playedOutline.reset()
-                                            measure.getSegment(0f, measure.length * progress(), playedOutline)
-                                            drawPath(playedOutline, primaryColor, style = Stroke(strokeWidthPx, cap = StrokeCap.Round))
-                                        } else {
-                                            val diameter = size.minDimension - strokeWidthPx
-                                            val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
-                                            val arcSize = Size(diameter, diameter)
+            Spacer(Modifier.width(8.dp))
 
-                                            drawArc(
-                                                color = trackColor,
-                                                startAngle = 0f,
-                                                sweepAngle = 360f,
-                                                useCenter = false,
-                                                topLeft = topLeft,
-                                                size = arcSize,
-                                                style = Stroke(width = strokeWidthPx),
-                                            )
-                                            drawArc(
-                                                color = primaryColor,
-                                                startAngle = -90f,
-                                                sweepAngle = 360f * progress(),
-                                                useCenter = false,
-                                                topLeft = topLeft,
-                                                size = arcSize,
-                                                style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
-                                            )
-                                        }
-                                    }
-                                }.clip(if (isVideoSong) RoundedCornerShape(6.dp) else CircleShape)
-                                .semantics { contentDescription = playbackAction }
-                                .clickable(enabled = playbackEnabled, role = Role.Button, onClick = {
-                                    haptics.toggle(!isPlaying)
-                                    onTogglePlay()
-                                }),
-                    ) {
-                        AsyncImage(
-                            url = song.previewThumbnailUrl,
-                            contentDescription = null,
-                            modifier =
-                                if (isVideoSong) {
-                                    Modifier.size(38.dp).clip(RoundedCornerShape(6.dp))
-                                } else {
-                                    Modifier.size(38.dp).clip(CircleShape)
-                                },
-                            contentScale = ContentScale.Crop,
-                        )
-
-                        if (isLoading && active) {
-                            val loadingText = stringResource(Res.string.loading)
-                            LoadingIndicator(
-                                modifier = Modifier.size(24.dp).semantics { contentDescription = loadingText },
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        } else if (!isPlaying) {
-                            Box(
-                                modifier =
-                                    (
-                                        if (isVideoSong) {
-                                            Modifier.size(38.dp).clip(RoundedCornerShape(6.dp))
-                                        } else {
-                                            Modifier.size(38.dp).clip(CircleShape)
-                                        }
-                                    ).background(Color.Black.copy(alpha = 0.35f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = MetrolistIcons.Outlined.PlayArrow,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = song.title,
-                            color = contentColor,
-                            fontSize = 13.sp,
-                            lineHeight = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = marqueeModifier,
-                        )
-
-                        Text(
-                            text = song.artists.displayNames(),
-                            color = secondaryContentColor,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = marqueeModifier,
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    MiniPlayerActions(
-                        isLiked = isLiked,
-                        isArtistSubscribed = isArtistSubscribed,
-                        onAddToPlaylist = onAddToPlaylist,
-                        onLike = onLike,
-                        onSubscribeToggle = onSubscribeToggle.takeIf { artistId != null },
-                        borderColor = buttonBorderColor,
-                        contentColor = secondaryContentColor,
-                    )
-                }
-            } else {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AsyncImage(
-                        url = song.previewThumbnailUrl,
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(4.dp)),
-                        contentScale = ContentScale.Crop,
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = song.title,
-                            color = contentColor,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = marqueeModifier,
-                        )
-                        Text(
-                            text = song.artists.displayNames(),
-                            color = secondaryContentColor,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = marqueeModifier,
-                        )
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                haptics.toggle(!isPlaying)
-                                onTogglePlay()
-                            },
+            Box(
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clickable(
                             enabled = playbackEnabled,
-                            shapes = IconButtonDefaults.shapes(),
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
                         ) {
-                            if (isLoading && active) {
-                                val loadingText = stringResource(Res.string.loading)
-                                LoadingIndicator(
-                                    modifier = Modifier.size(24.dp).semantics { contentDescription = loadingText },
-                                    color = contentColor,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
-                                    contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                                    tint = contentColor,
-                                )
-                            }
-                        }
-
-                        IconButton(
-                            onClick = onSkipNext,
-                            enabled = canSkipNext,
-                            colors =
-                                IconButtonDefaults.iconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                ),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                imageVector = MetrolistIcons.Rounded.SkipNext,
-                                contentDescription = stringResource(Res.string.next),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                    }
-                }
-
-                val progressColor = MaterialTheme.colorScheme.primary
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(contentColor.copy(alpha = 0.1f))
-                            .drawWithContent {
-                                drawContent()
-                                val width = size.width * progress()
-                                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
-                                drawRect(progressColor, topLeft = Offset(left, 0f), size = Size(width, size.height))
-                            },
+                            haptics.perform(HapticEvent.PRESS)
+                            onTogglePlay()
+                        },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) MetrolistIcons.Filled.Pause else MetrolistIcons.Filled.PlayArrow,
+                    contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
                 )
             }
         }

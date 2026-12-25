@@ -1071,7 +1071,7 @@ fun PlayerScreen(
         uiState.isPlaying ||
             (wantsPlayback && !castState.isConnected && (isPlaybackLoading || playbackResource == null))
     var showDeviceConnectSheet by remember { mutableStateOf(false) }
-    val openCastDialog = platform.rememberCastDialogLauncher { showDeviceConnectSheet = true }
+    val openCastDialog: () -> Unit = {}
     val isVideoModeActive by playerConnection?.isVideoModeActive?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
@@ -3478,7 +3478,7 @@ fun PlayerScreen(
                                 )
                             }
 
-                            if (showDeviceConnectSheet) {
+                            if (false && showDeviceConnectSheet) {
                                 PlayerControlColors {
                                     platform.DeviceConnectSheet(
                                         onDismiss = { showDeviceConnectSheet = false },

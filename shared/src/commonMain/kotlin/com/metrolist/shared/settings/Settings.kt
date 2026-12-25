@@ -448,14 +448,14 @@ class Settings(
     var pinMiniplayerOnHyprland by preference(PinMiniplayerOnHyprlandKey, false)
     var miniPlayerBackgroundStyle by preference("DEFAULT")
     var playerThumbnailStyle by preference(PlayerThumbnailStyle.COMPACT)
-    var castEnabled by preference(CastEnabledKey, true)
+    var castEnabled by preference(CastEnabledKey, false)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, false)
-    var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, false)
+    var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, true)
     var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, false)
 
     val isPlayerCastButtonVisible: Boolean
-        get() = (castEnabled || deviceConnectEnabled)
+        get() = false
     var playerBackgroundStyle by preference(PlayerBackgroundStyle.GRADIENT)
     var sliderStyle by preference(SliderStyle.SLIM)
     var sliderTrackThicknessDp by preference(SliderTrackThicknessDpKey, 4f)
@@ -1053,7 +1053,7 @@ class Settings(
     var lastRemoteLibraryItemKeysJson by preference(LastRemoteLibraryItemKeysJsonKey, "[]")
     var pendingRemoteLibraryRemovalKeysJson by preference(PendingRemoteLibraryRemovalKeysJsonKey, "[]")
     var deletedPlaylistIdsJson by preference(DeletedPlaylistIdsJsonKey, "[]")
-    var libraryGridView by preference(true)
+    var libraryGridView by preference(false)
     private var libraryViewsByFilterJson by preference(LibraryViewsByFilterKey, "{}")
 
     fun libraryGridView(

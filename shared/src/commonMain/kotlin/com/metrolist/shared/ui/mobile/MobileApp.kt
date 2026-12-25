@@ -868,14 +868,9 @@ fun MobileApp(
 
     var miniPlayerBounds by remember { mutableStateOf<Rect?>(null) }
     var floatingNavBarHeight by remember { mutableStateOf(0.dp) }
-    val useFloatingNavBar = Settings.shared.floatingNavBar && adaptiveLayout.navigationSuiteType.isNavigationBar
-    val floatingContentInset = if (useFloatingNavBar && routeStack.isEmpty()) floatingNavBarHeight else 0.dp
-    val miniPlayerHeight =
-        when (Settings.shared.miniPlayerType) {
-            MiniPlayerType.MODERN -> modernMiniPlayerHeight(LocalDensity.current)
-            MiniPlayerType.EXPRESSIVE -> ExpressiveMiniPlayerHeight
-            else -> MiniPlayerHeight
-        }
+    val useFloatingNavBar = false
+    val floatingContentInset = 0.dp
+    val miniPlayerHeight = 56.dp
     var playerSheetSettled by remember { mutableStateOf(false) }
     val playbackState = playerState
     val artworkSeedColor =
@@ -1253,21 +1248,7 @@ fun MobileApp(
                                             )
                                         }
 
-                                        MobileHomeShuffleFab(
-                                            visibleState = showFloatingActions,
-                                            onShuffle = {
-                                                val songs = homeState.loadedHomeSongs().filter(isHomeItemEnabled)
-                                                playbackController.shuffleQueue(songs)
-                                            },
-                                            modifier =
-                                                Modifier
-                                                    .align(Alignment.BottomEnd)
-                                                    .padding(
-                                                        end = 16.dp,
-                                                        bottom =
-                                                            padding.calculateBottomPadding() + playerContentPadding + 16.dp,
-                                                    ),
-                                        )
+                                        // Floating shuffle FAB removed for clean Spotify layout.
                                     }
                                 }
                             }
