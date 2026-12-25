@@ -74,8 +74,8 @@ fun kanyonSpotifyDarkColorScheme(): ColorScheme =
         surfaceContainerHighest = Color(0xFF332F2F),
         outline = Color(0xFF333333),
         outlineVariant = Color(0xFF282828),
-        inverseSurface = Color(0xFFFFFFFF),
-        inverseOnSurface = Color(0xFF191414),
+        inverseSurface = Color(0xFF282828),
+        inverseOnSurface = Color(0xFFFFFFFF),
         inversePrimary = Color(0xFF1DB954),
         surfaceTint = Color.Transparent,
     )

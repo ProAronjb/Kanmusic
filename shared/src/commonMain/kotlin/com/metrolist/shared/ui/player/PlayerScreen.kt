@@ -3054,44 +3054,94 @@ fun PlayerScreen(
                                         if (!isListenTogetherGuest) {
                                             Spacer(modifier = Modifier.height(8.dp))
 
-                                            VintagePlayerControls(
-                                                playPauseFocusRequester = playPauseFocusRequester,
-                                                text = vintagePlayerControlsText(),
-                                                buttonSize = primaryControlSize,
-                                                iconSize = 54.dp,
-                                                isPlaying = isPlaying,
-                                                isLoading = isPlayerLoading && contentActive,
-                                                showLoadingIndicator = !hasVisibleVideoTransitionIndicator,
-                                                onSkipPrevious = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen previous click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.previous()
-                                                },
-                                                onTogglePlay = {
-                                                    Logger.d(
-                                                        "Haptics",
-                                                        "Trigger PlayerScreen play pause click isPlaying=$isPlaying",
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                IconButton(
+                                                    onClick = {
+                                                        hapticManager.toggle(!isShuffleOn)
+                                                        viewModel.toggleShuffle()
+                                                    },
+                                                    modifier = Modifier.size(44.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = MetrolistIcons.Filled.Shuffle,
+                                                        contentDescription = null,
+                                                        tint = if (isShuffleOn) Color(0xFF1DB954) else Color.White.copy(alpha = 0.75f),
+                                                        modifier = Modifier.size(24.dp),
                                                     )
-                                                    viewModel.togglePlayPause()
-                                                },
-                                                onSkipNext = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen next click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.next()
-                                                },
-                                                onLongSkipPrevious = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen previous long click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.previousTrack()
-                                                },
-                                                onLongSkipNext = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen next long click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.nextTrack()
-                                                },
-                                                sideButtonColor = Color.White,
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        Logger.d("Haptics", "Trigger PlayerScreen previous click")
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        viewModel.previous()
+                                                    },
+                                                    modifier = Modifier.size(52.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = MetrolistIcons.Rounded.SkipPrevious,
+                                                        contentDescription = stringResource(Res.string.previous),
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(38.dp),
+                                                    )
+                                                }
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .size(68.dp)
+                                                            .clip(CircleShape)
+                                                            .background(Color.White)
+                                                            .clickable {
+                                                                Logger.d(
+                                                                    "Haptics",
+                                                                    "Trigger PlayerScreen play pause click isPlaying=$isPlaying",
+                                                                )
+                                                                viewModel.togglePlayPause()
+                                                            },
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(
+                                                        imageVector =
+                                                            if (isPlaying) MetrolistIcons.Filled.Pause else MetrolistIcons.Filled.PlayArrow,
+                                                        contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                                                        tint = Color.Black,
+                                                        modifier = Modifier.size(36.dp),
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        Logger.d("Haptics", "Trigger PlayerScreen next click")
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        viewModel.next()
+                                                    },
+                                                    modifier = Modifier.size(52.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = MetrolistIcons.Rounded.SkipNext,
+                                                        contentDescription = stringResource(Res.string.next),
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(38.dp),
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = {
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        viewModel.toggleRepeat()
+                                                    },
+                                                    modifier = Modifier.size(44.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector =
+                                                            if (repeatMode == 1) MetrolistIcons.Filled.RepeatOne else MetrolistIcons.Filled.Repeat,
+                                                        contentDescription = stringResource(Res.string.repeat),
+                                                        tint = if (repeatMode != 0) Color(0xFF1DB954) else Color.White.copy(alpha = 0.75f),
+                                                        modifier = Modifier.size(24.dp),
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }

@@ -540,12 +540,12 @@ private fun <T> RailItem(
         iconPosition = NavigationItemIconPosition.Top,
         colors =
             WideNavigationRailItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                selectedTextColorTopIconPosition = MaterialTheme.colorScheme.onSurface,
-                selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onSecondaryContainer,
-                selectedIndicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                selectedIconColor = Color.White,
+                selectedTextColorTopIconPosition = Color.White,
+                selectedTextColorStartIconPosition = Color.White,
+                selectedIndicatorColor = Color.Transparent,
+                unselectedIconColor = Color(0xFFB3B3B3),
+                unselectedTextColor = Color(0xFFB3B3B3),
             ),
         modifier = Modifier.heightIn(min = 64.dp).padding(vertical = 4.dp),
     )

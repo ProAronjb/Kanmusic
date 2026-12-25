@@ -630,22 +630,6 @@ class MusicPlayer internal constructor(
         configureRemoteCommands()
 
         scope.launch {
-            combine(
-                nowPlayingSong,
-                SongLikeState.likedSongIdsForDisplay,
-                snapshotFlow { Settings.shared.appLanguage },
-            ) { song, likedIds, language -> (song != null && song.id in likedIds) to language }
-                .distinctUntilChanged()
-                .collect { (liked, _) ->
-                    val environment = iosAppResourceEnvironment()
-                    val likeCommand = MPRemoteCommandCenter.sharedCommandCenter().likeCommand
-                    likeCommand.active = liked
-                    likeCommand.localizedTitle =
-                        getString(environment, if (liked) Res.string.menu_unlove_song else Res.string.menu_love_song)
-                    likeCommand.localizedShortTitle = getString(environment, if (liked) Res.string.unlike else Res.string.action_like)
-                }
-        }
-        scope.launch {
             snapshotFlow { Settings.shared.audioNormalization to Settings.shared.loudnessLevel }.distinctUntilChanged().collect {
                 applyPlaybackVolume()
                 sampleChanges.trySend(Unit)
@@ -3288,11 +3272,10 @@ class MusicPlayer internal constructor(
             }
             MPRemoteCommandHandlerStatusSuccess
         }
-        register(center.likeCommand) {
-            val song = nowPlayingSong.value ?: return@register MPRemoteCommandHandlerStatusCommandFailed
-            SongLikeState.toggleLike(song)
-            MPRemoteCommandHandlerStatusSuccess
-        }
+        // Keep feedback/bookmark commands disabled so iOS Lock Screen shows << || >> instead of the menu button.
+        center.likeCommand.enabled = false
+        center.dislikeCommand.enabled = false
+        center.bookmarkCommand.enabled = false
         register(center.nextTrackCommand) { handleRemoteSkip(next = true) }
         register(center.previousTrackCommand) { handleRemoteSkip(next = false) }
         updateRemoteSkipAvailability(canSkipNext = false, canSkipPrevious = false)

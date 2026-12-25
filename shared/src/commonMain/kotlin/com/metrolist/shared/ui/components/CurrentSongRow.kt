@@ -57,10 +57,10 @@ fun animateCurrentSongColors(
     }
     val value = progress.value
     return CurrentSongColors(
-        container = lerp(container, colorScheme.primaryContainer, value),
-        content = lerp(content, colorScheme.onPrimaryContainer, value),
-        subtitle = lerp(subtitle, colorScheme.onPrimaryContainer, value),
-        link = lerp(colorScheme.primary, colorScheme.onPrimaryContainer, value),
+        container = container,
+        content = lerp(content, Color(0xFF1DB954), value),
+        subtitle = subtitle,
+        link = Color(0xFF1DB954),
     )
 }
 

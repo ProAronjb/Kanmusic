@@ -161,80 +161,51 @@ internal fun PlayerBottomControls(
                 Spacer(modifier = Modifier.height(if (compactHandleSpace) 8.dp else 16.dp))
             }
         }
-        Column(
+        // Spacious Spotify-style bottom utility row: Output/Cast on left; Lyrics and Queue on right.
+        Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
-                    .padding(top = 4.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(top = 6.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Slim Apple Music-style volume slider row.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            val outputClick = onCastClick ?: onDeviceConnectClick
+            val outputActive = isCasting || isDeviceConnectActive
+            Box(
+                modifier =
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            enabled = outputClick != null,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            hapticManager.perform(HapticEvent.PRESS)
+                            outputClick?.invoke()
+                        },
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Icon(
-                    imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeDown,
-                    contentDescription = stringResource(Res.string.mute),
-                    tint = Color.White.copy(alpha = 0.55f),
-                    modifier =
-                        Modifier
-                            .size(18.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                hapticManager.perform(HapticEvent.PRESS)
-                                if (volume > 0.01f) {
-                                    playerConnection?.setVolume(0f)
-                                } else {
-                                    playerConnection?.setVolume(lastAudibleVolume.coerceAtLeast(0.25f))
-                                }
-                            },
-                )
-                Slider(
-                    value = volume.coerceIn(0f, 1f),
-                    onValueChange = { newVolume -> playerConnection?.setVolume(newVolume.coerceIn(0f, 1f)) },
-                    modifier = Modifier.weight(1f).height(24.dp),
-                    colors =
-                        SliderDefaults.colors(
-                            thumbColor = Color.Transparent,
-                            activeTrackColor = Color.White.copy(alpha = 0.85f),
-                            inactiveTrackColor = Color.White.copy(alpha = 0.22f),
-                        ),
-                )
-                Icon(
-                    imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = stringResource(Res.string.volume),
-                    tint = Color.White.copy(alpha = 0.55f),
-                    modifier =
-                        Modifier
-                            .size(18.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                hapticManager.perform(HapticEvent.PRESS)
-                                playerConnection?.setVolume(1f)
-                            },
+                    imageVector = MetrolistIcons.Outlined.Cast,
+                    contentDescription = null,
+                    tint = if (outputActive) Color(0xFF1DB954) else Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(24.dp),
                 )
             }
 
-            // Apple Music-style 3-icon bottom utility row: Lyrics | Output/Cast | Queue.
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val lyricsActive = isLyricsVisible
                 Box(
                     modifier =
                         Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (lyricsActive) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                            .size(48.dp)
+                            .clip(CircleShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -248,43 +219,16 @@ internal fun PlayerBottomControls(
                     Icon(
                         imageVector = MetrolistIcons.Outlined.Lyrics,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = if (lyricsActive) 1f else 0.65f),
-                        modifier = Modifier.size(22.dp),
+                        tint = if (lyricsActive) Color(0xFF1DB954) else Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
 
-                val outputClick = onCastClick ?: onDeviceConnectClick
-                val outputActive = isCasting || isDeviceConnectActive
                 Box(
                     modifier =
                         Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (outputActive) Color.White.copy(alpha = 0.18f) else Color.Transparent)
-                            .clickable(
-                                enabled = outputClick != null,
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                hapticManager.perform(HapticEvent.PRESS)
-                                outputClick?.invoke()
-                            },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = MetrolistIcons.Outlined.Cast,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = if (outputActive) 1f else 0.65f),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-
-                val hasQueueModeActive = isShuffleOn || repeatMode != 0
-                Box(
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(48.dp)
+                            .clip(CircleShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -292,25 +236,14 @@ internal fun PlayerBottomControls(
                                 hapticManager.perform(HapticEvent.PRESS)
                                 onOpenQueue()
                             },
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.CenterEnd,
                 ) {
                     Icon(
                         imageVector = MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = if (hasQueueModeActive) 1f else 0.65f),
-                        modifier = Modifier.size(24.dp),
+                        tint = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(26.dp),
                     )
-                    if (hasQueueModeActive) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 5.dp)
-                                    .size(4.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White),
-                        )
-                    }
                 }
             }
         }

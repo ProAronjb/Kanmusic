@@ -169,21 +169,32 @@ fun MiniPlayer(
     }
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN
     val isVideoSong = song.isVideoSong
-    val cornerRadius = if (isModern) modernMiniPlayerHeight(LocalDensity.current) / 2 else 16.dp
+    val cornerRadius = 8.dp
 
-    val bgStyle = Settings.shared.miniPlayerBackgroundStyle
-    val useSolidBlack = bgStyle == "SOLID_BLACK"
-    val useBlur = bgStyle == "BLURRED_ARTWORK" && song.thumbnail != null
-    val useGradient = bgStyle == "GRADIENT"
-    val baseSeedColor = MaterialTheme.colorScheme.primary
-    val artworkSeedColor = if (useGradient && active) rememberArtworkSeedColor(song.thumbnail) else null
+    val useSolidBlack = false
+    val useBlur = false
+    val useGradient = false
+    val baseSeedColor = Color(0xFF282828)
+    val artworkSeedColor = if (active) rememberArtworkSeedColor(song.thumbnail) else null
     val effectiveSeedColor = artworkSeedColor ?: baseSeedColor
     val gradientColors = remember(effectiveSeedColor) { getGradientColors(effectiveSeedColor) }
 
-    val backgroundColor = if (useSolidBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = if (useSolidBlack || useBlur || useGradient) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryContentColor = if (useBlur) contentColor else contentColor.copy(alpha = 0.7f)
-    val buttonBorderColor = contentColor.copy(alpha = 0.25f)
+    val backgroundColor =
+        remember(artworkSeedColor) {
+            if (artworkSeedColor != null) {
+                Color(
+                    red = artworkSeedColor.red * 0.24f + 0.08f,
+                    green = artworkSeedColor.green * 0.24f + 0.08f,
+                    blue = artworkSeedColor.blue * 0.24f + 0.08f,
+                    alpha = 1f,
+                )
+            } else {
+                Color(0xFF282828)
+            }
+        }
+    val contentColor = Color.White
+    val secondaryContentColor = Color(0xFFB3B3B3)
+    val buttonBorderColor = Color.White.copy(alpha = 0.2f)
 
     val layoutDirection = LocalLayoutDirection.current
     val playbackAction = stringResource(if (isPlaying) Res.string.pause else Res.string.play)
