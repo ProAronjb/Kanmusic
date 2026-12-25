@@ -74,17 +74,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.about_play_favorite_song
-import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.build_type_debug
 import com.metrolist.shared.generated.resources.build_type_release
+import com.metrolist.shared.generated.resources.developer_avatar
 import com.metrolist.shared.generated.resources.devmode_already_active
 import com.metrolist.shared.generated.resources.devtools_enabled
-import com.metrolist.shared.generated.resources.metro_easter_egg_disabled
-import com.metrolist.shared.generated.resources.metro_easter_egg_enabled
-import com.metrolist.shared.generated.resources.play
-import com.metrolist.shared.generated.resources.stands_with_palestine
+import com.metrolist.shared.generated.resources.kanyon_icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.layout.ContentScale
+import org.jetbrains.compose.resources.painterResource
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
@@ -122,45 +121,7 @@ fun AboutScreen(
     val text = rememberAboutScreenText()
     val devtoolsEnabledMessage = stringResource(Res.string.devtools_enabled)
     val devmodeAlreadyActiveMessage = stringResource(Res.string.devmode_already_active)
-    val metroEnabledMessage = stringResource(Res.string.metro_easter_egg_enabled)
-    val metroDisabledMessage = stringResource(Res.string.metro_easter_egg_disabled)
-    val playFavoriteMessage = stringResource(Res.string.about_play_favorite_song)
-    val playLabel = stringResource(Res.string.play)
-    val uriHandler = LocalUriHandler.current
     var selectedContributor by remember { mutableStateOf<AboutContributor?>(null) }
-    val openCommunityLink =
-        onOpenCommunityLink ?: { link: AboutCommunityLink ->
-            val _ = runCatching { uriHandler.openUri(link.url) }
-            Unit
-        }
-
-    val onContributorLongClick: ((AboutContributor) -> Unit)? =
-        onPlayFavoriteSong?.let { play ->
-            { contributor ->
-                contributor.favoriteSongVideoId?.let { videoId ->
-                    coroutineScope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        if (snackbarHostState.showSnackbar(playFavoriteMessage, playLabel) == SnackbarResult.ActionPerformed) play(videoId)
-                    }
-                }
-            }
-        }
-
-    fun handleShowProfileClick(): Boolean {
-        if (++showClickCount >= 7) {
-            showClickCount = 0
-            val enableMetro = Settings.shared.sliderStyle != SliderStyle.METRO
-            Settings.shared.sliderStyle = if (enableMetro) SliderStyle.METRO else SliderStyle.DEFAULT
-            Settings.shared.metroEasterEggUnlocked = true
-            selectedContributor = null
-            coroutineScope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(if (enableMetro) metroEnabledMessage else metroDisabledMessage)
-            }
-            return true
-        }
-        return false
-    }
 
     fun handleLogoClick() {
         if (devtoolsUnlocked) {
@@ -223,8 +184,8 @@ fun AboutScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AppHeaderCard(
-                logo = logo,
-                appName = appName.ifBlank { "Kanyon Play" },
+                logo = painterResource(Res.drawable.kanyon_icon),
+                appName = "Kanyon Play",
                 version = version,
                 architecture = architecture,
                 isDebug = isDebug,
@@ -233,62 +194,41 @@ fun AboutScreen(
             )
 
             Surface(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable(role = Role.Button) {
-                            openCommunityLink(
-                                AboutCommunityLink(
-                                    kind = AboutCommunityLinkKind.REPOSITORY,
-                                    url = "https://github.com/ProAronjb/Kanmusic",
-                                ),
-                            )
-                        },
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = colorScheme.surfaceContainer,
+                color = Color(0xFF1E1A1A),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    Image(
+                        painter = painterResource(Res.drawable.developer_avatar),
+                        contentDescription = "Aron JB",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(56.dp).clip(CircleShape),
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Kanyon Play",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onSurface,
+                            text = "Developer",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF1DB954),
                         )
                         Text(
-                            text = "Kanyon Six • github.com/ProAronjb/Kanmusic",
+                            text = "Aron JB",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = "Kanyon Six",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSurfaceVariant,
+                            color = Color(0xFFB3B3B3),
                         )
                     }
-                    Icon(
-                        imageVector = MetrolistIcons.Outlined.ChevronRight,
-                        contentDescription = null,
-                        tint = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
                 }
             }
-
-            Text(
-                text = text.licenseDescription,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                color = colorScheme.onSurfaceVariant,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable(role = Role.Button, onClickLabel = text.license) {
-                            openCommunityLink(aboutLicenseLink)
-                        }
-                        .padding(16.dp),
-            )
         }
     }
 
@@ -297,13 +237,8 @@ fun AboutScreen(
             contributor = contributor,
             colorScheme = colorScheme,
             onDismiss = { selectedContributor = null },
-            onOpenUrl = { url -> val _ = runCatching { uriHandler.openUri(url) } },
-            onProfileClick =
-                if (isShowProfile(contributor)) {
-                    { handleShowProfileClick() }
-                } else {
-                    null
-                },
+            onOpenUrl = {},
+            onProfileClick = null,
         )
     }
 }
@@ -351,21 +286,21 @@ private fun AppHeaderCard(
             Surface(
                 onClick = onLogoClick,
                 shape = RoundedCornerShape(28.dp),
-                color = colorScheme.primaryContainer,
+                color = Color.Transparent,
                 modifier = Modifier.size(112.dp),
             ) {
                 Image(
                     painter = logo,
-                    contentDescription = stringResource(Res.string.app_name),
-                    colorFilter = ColorFilter.tint(colorScheme.onPrimaryContainer, BlendMode.SrcIn),
-                    modifier = Modifier.padding(12.dp),
+                    contentDescription = "Kanyon Play",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)),
                 )
             }
 
             Spacer(Modifier.height(16.dp))
 
             Text(
-                text = appName.ifBlank { stringResource(Res.string.app_name) },
+                text = appName.ifBlank { "Kanyon Play" },
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 color = colorScheme.onSurface,

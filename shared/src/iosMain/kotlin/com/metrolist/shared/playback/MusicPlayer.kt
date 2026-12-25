@@ -3298,6 +3298,9 @@ class MusicPlayer internal constructor(
         center.pauseCommand.enabled = enabled
         center.togglePlayPauseCommand.enabled = enabled
         center.changePlaybackPositionCommand.enabled = enabled
+        center.likeCommand.enabled = false
+        center.dislikeCommand.enabled = false
+        center.bookmarkCommand.enabled = false
     }
 
     internal fun requestSeek(
@@ -3315,6 +3318,9 @@ class MusicPlayer internal constructor(
         val center = MPRemoteCommandCenter.sharedCommandCenter()
         center.nextTrackCommand.enabled = canSkipNext
         center.previousTrackCommand.enabled = canSkipPrevious
+        center.likeCommand.enabled = false
+        center.dislikeCommand.enabled = false
+        center.bookmarkCommand.enabled = false
     }
 
     internal fun handleRemoteSkip(next: Boolean): Long {
