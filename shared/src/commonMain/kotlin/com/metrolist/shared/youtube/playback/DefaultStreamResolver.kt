@@ -169,8 +169,13 @@ class DefaultStreamResolver(
     override suspend fun prewarm() {
         val startTime = Clock.System.now().toEpochMilliseconds()
         try {
-            currentExtractionCooldown().run(resetOnSuccess = false) { extractor.prewarm() }
-            YtLogger.d(TAG, "prewarm done elapsed=${Clock.System.now().toEpochMilliseconds() - startTime}ms")
+            val completed =
+                withTimeoutOrNull(4_000L.milliseconds) {
+                    currentExtractionCooldown().run(resetOnSuccess = false) { extractor.prewarm() }
+                    true
+                } == true
+            val elapsed = Clock.System.now().toEpochMilliseconds() - startTime
+            YtLogger.d(TAG, "prewarm done elapsed=${elapsed}ms timedOut=${!completed}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -82,6 +82,13 @@ private final class AutomaticBackupAppDelegate: NSObject, UIApplicationDelegate 
         return true
     }
 
+    func application(
+        _ application: UIApplication,
+        supportedInterfaceOrientationsFor window: UIWindow?
+    ) -> UIInterfaceOrientationMask {
+        return .portrait
+    }
+
     @objc private func schedule() {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.taskIdentifier)
         guard !IosCrashRecovery.shared.hasPendingReport,

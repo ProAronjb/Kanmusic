@@ -299,6 +299,7 @@ fun LyricsView(
     isCasting: Boolean = false,
     isBuffering: Boolean = false,
     isVisible: Boolean = true,
+    userScrollEnabled: Boolean = true,
     isLiquidBackground: Boolean = Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
 ) {
     val compactLines = LocalCompactPlayerLyrics.current
@@ -1228,6 +1229,7 @@ fun LyricsView(
                                 state = plainScrollState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(top = fadeTop, bottom = fadeBottom),
+                                userScrollEnabled = userScrollEnabled,
                             ) {
                                 itemsIndexed(
                                     items = unsyncedDisplayLyrics,
@@ -1307,6 +1309,7 @@ fun LyricsView(
                         } else {
                             DragScrollableColumn(
                                 state = lazyListState,
+                                userScrollEnabled = userScrollEnabled,
                                 modifier =
                                     Modifier
                                         .fillMaxSize()

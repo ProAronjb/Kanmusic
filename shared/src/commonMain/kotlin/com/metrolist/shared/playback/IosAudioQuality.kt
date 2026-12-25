@@ -31,7 +31,7 @@ internal suspend fun resolveIosAudioResource(
     allowOpusRemux: Boolean = true,
     resolve: suspend (AudioQuality, Boolean, Boolean) -> PlaybackResource,
 ): PlaybackResource {
-    val requestedQuality = if (forceAac || (forDownload && quality != AudioQuality.LOW)) AudioQuality.MP4 else quality
+    val requestedQuality = if (forceAac || !allowOpusRemux || (forDownload && quality != AudioQuality.LOW)) AudioQuality.MP4 else quality
 
     suspend fun resolveProgressiveOrHls(allowHls: Boolean): PlaybackResource {
         val resource =

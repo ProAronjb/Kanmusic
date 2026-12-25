@@ -2238,6 +2238,7 @@ internal fun LyricsViewWithPosition(
     textColor: Color,
     isCasting: Boolean,
     isBuffering: Boolean = false,
+    userScrollEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectWhilePlayerActive(LocalPlayerPositionActive.current)
@@ -2272,6 +2273,7 @@ internal fun LyricsViewWithPosition(
         songId = uiState.currentSong?.id,
         isCasting = isCasting,
         isBuffering = isBuffering,
+        userScrollEnabled = userScrollEnabled,
         modifier = modifier,
     )
 }

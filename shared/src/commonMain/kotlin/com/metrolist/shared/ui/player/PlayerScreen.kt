@@ -283,6 +283,7 @@ import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.tv.requestFocusWhenReady
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.Logger
+import com.metrolist.shared.utils.isIos
 import com.metrolist.shared.utils.sizedArtworkUrl
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
@@ -1401,7 +1402,9 @@ fun PlayerScreen(
             val screenWidth = this.maxWidth
             val maxHeight = this.maxHeight
             val useLandscapeLayout =
-                if (isTv) {
+                if (isIos) {
+                    false
+                } else if (isTv) {
                     (isLandscape || screenWidth > maxHeight) && screenWidth >= 600.dp && maxHeight >= 320.dp
                 } else {
                     playerLayoutMode(
@@ -2090,16 +2093,6 @@ fun PlayerScreen(
                                 remember(playerColorScheme.primaryContainer) {
                                     playerColorScheme.primaryContainer.takeIf { it != Color(0xFF163A24) } ?: Color(0xFF535353)
                                 }
-                            val currentPosMs by viewModel.currentPosition.collectAsState()
-                            val hasSyncedLyrics = remember(uiState.lyrics) { uiState.lyrics.any { it.time > 0L } }
-                            val activeLyricIndex =
-                                remember(uiState.lyrics, currentPosMs, hasSyncedLyrics) {
-                                    if (!hasSyncedLyrics) {
-                                        0
-                                    } else {
-                                        uiState.lyrics.indexOfLast { it.time <= currentPosMs }.coerceAtLeast(0)
-                                    }
-                                }
                             val isBufferingNow = isPlaybackLoading || castState.isBuffering
                             Column(
                                 modifier =
@@ -2156,44 +2149,21 @@ fun PlayerScreen(
                                     Spacer(Modifier.size(36.dp))
                                 }
 
-                                if (uiState.lyrics.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = "Lyrics not available",
-                                            color = Color.White.copy(alpha = 0.85f),
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
-                                } else {
-                                    LazyColumn(
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                                        contentPadding = PaddingValues(vertical = 16.dp),
-                                    ) {
-                                        itemsIndexed(uiState.lyrics) { index, entry ->
-                                            val lineText = entry.text.trim()
-                                            if (lineText.isNotEmpty()) {
-                                                val isActiveOrPassed = !hasSyncedLyrics || index <= activeLyricIndex
-                                                Text(
-                                                    text = lineText,
-                                                    color = if (isActiveOrPassed) Color.White else Color.Black,
-                                                    fontSize = 23.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    lineHeight = 30.sp,
-                                                    modifier =
-                                                        Modifier
-                                                            .fillMaxWidth()
-                                                            .clickable(enabled = hasSyncedLyrics && !isListenTogetherGuest) {
-                                                                viewModel.seekToPosition(entry.time)
-                                                            },
-                                                )
-                                            }
-                                        }
-                                    }
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                                    LyricsViewWithPosition(
+                                        viewModel = viewModel,
+                                        lyrics = uiState.lyrics,
+                                        songwriters = uiState.lyricsSongwriters,
+                                        agents = uiState.lyricsAgents,
+                                        provider = uiState.lyricsProvider,
+                                        timingOffsetMs = uiState.lyricsOffsetMs,
+                                        onSeek = viewModel::seekToPosition,
+                                        isLoading = uiState.isLyricsLoading,
+                                        textColor = Color.White,
+                                        isCasting = castState.isConnected,
+                                        isBuffering = castState.isBuffering,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
                                 }
 
                                 Spacer(Modifier.height(8.dp))
@@ -3297,13 +3267,6 @@ fun PlayerScreen(
 
                                 // Scroll-down Spotify Lyrics preview & About the artist cards.
                                 if (!uiState.isLyricsVisible && !isListenTogetherGuest) {
-                                    val previewLines =
-                                        remember(uiState.lyrics) {
-                                            uiState.lyrics
-                                                .map { it.text.trim() }
-                                                .filter { it.isNotBlank() }
-                                                .take(5)
-                                        }
                                     val cardAccent =
                                         remember(playerColorScheme.primaryContainer) {
                                             playerColorScheme.primaryContainer.takeIf { it != Color(0xFF163A24) } ?: Color(0xFF535353)
@@ -3312,10 +3275,7 @@ fun PlayerScreen(
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
                                         color = cardAccent,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .clickable { viewModel.setLyricsVisible(true) },
+                                        modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(16.dp),
@@ -3327,21 +3287,36 @@ fun PlayerScreen(
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold,
                                             )
-                                            if (previewLines.isNotEmpty()) {
-                                                previewLines.forEach { line ->
-                                                    Text(
-                                                        text = line,
-                                                        color = Color.Black,
-                                                        fontSize = 19.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        lineHeight = 24.sp,
-                                                    )
-                                                }
-                                            } else {
-                                                Text(
-                                                    text = "No lyrics available",
-                                                    color = Color.White.copy(alpha = 0.75f),
-                                                    fontSize = 15.sp,
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .height(230.dp)
+                                                        .clipToBounds(),
+                                            ) {
+                                                LyricsViewWithPosition(
+                                                    viewModel = viewModel,
+                                                    lyrics = uiState.lyrics,
+                                                    songwriters = uiState.lyricsSongwriters,
+                                                    agents = uiState.lyricsAgents,
+                                                    provider = uiState.lyricsProvider,
+                                                    timingOffsetMs = uiState.lyricsOffsetMs,
+                                                    onSeek = { _, _ -> viewModel.setLyricsVisible(true) },
+                                                    isLoading = uiState.isLyricsLoading,
+                                                    textColor = Color.White,
+                                                    isCasting = castState.isConnected,
+                                                    isBuffering = castState.isBuffering,
+                                                    userScrollEnabled = false,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .matchParentSize()
+                                                            .clickable(
+                                                                interactionSource = remember { MutableInteractionSource() },
+                                                                indication = null,
+                                                            ) { viewModel.setLyricsVisible(true) },
                                                 )
                                             }
                                             Spacer(Modifier.height(4.dp))
