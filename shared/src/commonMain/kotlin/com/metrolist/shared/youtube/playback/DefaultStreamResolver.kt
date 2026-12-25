@@ -105,7 +105,7 @@ class DefaultStreamResolver(
         private const val CACHE_EXPIRY_SAFETY_WINDOW_MS = 10_000L
         private const val MAX_RESOURCE_CACHE_ENTRIES = 64
         private const val DEFAULT_RESOLVE_TIMEOUT_MS = 55_000L
-        private const val DIRECT_AUDIO_TIMEOUT_MS = 5_000L
+        private const val DIRECT_AUDIO_TIMEOUT_MS = 7_500L
 
         private const val PREFERRED_CLIENT_TIMEOUT_MS = 20_000L
         private val CUTOFF_PROFILES = setOf("VISIONOS_0_1__nopo", "VISIONOS_SABR__nopo")
@@ -156,6 +156,7 @@ class DefaultStreamResolver(
     private var networkGeneration = 0L
     private var closed = false
     private var currentNetworkScope = networkState().connectivityScope
+    private var prewarmJob: Job? = null
 
     init {
         require(resolveTimeoutMs > 0L) { "Stream resolve timeout must be positive" }
@@ -167,24 +168,32 @@ class DefaultStreamResolver(
     }
 
     override suspend fun prewarm() {
-        val startTime = Clock.System.now().toEpochMilliseconds()
-        try {
-            val completed =
-                withTimeoutOrNull(4_000L.milliseconds) {
-                    currentExtractionCooldown().run(resetOnSuccess = false) { extractor.prewarm() }
-                    true
-                } == true
-            val elapsed = Clock.System.now().toEpochMilliseconds() - startTime
-            YtLogger.d(TAG, "prewarm done elapsed=${elapsed}ms timedOut=${!completed}")
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            YtLogger.d(
-                TAG,
-                "prewarm failed elapsed=${Clock.System.now().toEpochMilliseconds() - startTime}ms " +
-                    "type=${e::class.simpleName ?: "unknown"}",
-            )
-        }
+        val job =
+            stateMutex.withLock {
+                prewarmJob?.takeIf { it.isActive }?.let { return }
+                resolverScope
+                    .launch {
+                        val startTime = Clock.System.now().toEpochMilliseconds()
+                        try {
+                            val completed =
+                                withTimeoutOrNull(12_000L.milliseconds) {
+                                    currentExtractionCooldown().run(resetOnSuccess = false) { extractor.prewarm() }
+                                    true
+                                } == true
+                            val elapsed = Clock.System.now().toEpochMilliseconds() - startTime
+                            YtLogger.d(TAG, "prewarm done elapsed=${elapsed}ms timedOut=${!completed}")
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            YtLogger.d(
+                                TAG,
+                                "prewarm failed elapsed=${Clock.System.now().toEpochMilliseconds() - startTime}ms " +
+                                    "type=${e::class.simpleName ?: "unknown"}",
+                            )
+                        }
+                    }.also { prewarmJob = it }
+            }
+        job.join()
     }
 
     override suspend fun clearPlaybackFailures(videoId: String) {

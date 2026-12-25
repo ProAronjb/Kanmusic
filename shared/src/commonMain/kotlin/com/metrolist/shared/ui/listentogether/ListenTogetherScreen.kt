@@ -1172,7 +1172,7 @@ private fun HeroHeader(
     compact: Boolean,
     onIconDoubleTap: (() -> Unit)?,
 ) {
-    val cookie = MaterialShapes.Cookie9Sided.toPolygonShape()
+    val cookie = CircleShape
     val currentDoubleTap by rememberUpdatedState(onIconDoubleTap)
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),

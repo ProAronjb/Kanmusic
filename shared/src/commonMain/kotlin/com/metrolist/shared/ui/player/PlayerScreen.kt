@@ -139,6 +139,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -1470,12 +1471,7 @@ fun PlayerScreen(
                 )
             // Without the TV drag handle, the bottom controls with the moved actions fit the plain peek height.
             val usesCompactQueuePeek = playerActionsAtBottom && !isTv
-            val queueCollapsedBound =
-                when {
-                    useLandscapeLayout -> 0.dp
-                    usesCompactQueuePeek -> QueuePeekHeight + navigationBarBottomPadding
-                    else -> QueuePeekHeight + 16.dp + navigationBarBottomPadding
-                } + 1.dp
+            val queueCollapsedBound = 0.dp
             val queueSheetState =
                 rememberBottomSheetState(
                     dismissedBound = 0.dp,
@@ -2089,10 +2085,7 @@ fun PlayerScreen(
                                 )
                             }
                         } else if (uiState.isLyricsVisible) {
-                            val lyricsAccent =
-                                remember(playerColorScheme.primaryContainer) {
-                                    playerColorScheme.primaryContainer.takeIf { it != Color(0xFF163A24) } ?: Color(0xFF535353)
-                                }
+                            val lyricsAccent = darkenLyricsBackdrop(playerColorScheme.primaryContainer)
                             val isBufferingNow = isPlaybackLoading || castState.isBuffering
                             Column(
                                 modifier =
@@ -3267,10 +3260,7 @@ fun PlayerScreen(
 
                                 // Scroll-down Spotify Lyrics preview & About the artist cards.
                                 if (!uiState.isLyricsVisible && !isListenTogetherGuest) {
-                                    val cardAccent =
-                                        remember(playerColorScheme.primaryContainer) {
-                                            playerColorScheme.primaryContainer.takeIf { it != Color(0xFF163A24) } ?: Color(0xFF535353)
-                                        }
+                                    val cardAccent = darkenLyricsBackdrop(playerColorScheme.primaryContainer)
                                     Spacer(Modifier.height(16.dp))
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
@@ -3498,6 +3488,7 @@ fun PlayerScreen(
                                             ),
                                 )
                             }
+                            if (!queueClosed || queueSheetState.progress > 0f) {
                             BottomSheet(
                                 state = queueSheetState,
                                 backHandlerEnabled = isPlayerBackHandlerEnabled,
@@ -3644,6 +3635,7 @@ fun PlayerScreen(
                                     }
                                 }
                             }
+                            }
                         }
                     }
 
@@ -3722,5 +3714,20 @@ private fun FullscreenBackgroundBounds(
 }
 
 private val MinPortraitPlayerHeight = 420.dp
+
+/**
+ * Ensures lyrics backdrops stay deep and dark (relative luminance <= 0.16f)
+ * so white active lyrics and 45%-alpha inactive lines always maintain high contrast.
+ */
+private fun darkenLyricsBackdrop(raw: Color): Color {
+    val base = if (raw == Color(0xFF163A24) || raw == Color.Unspecified) Color(0xFF3A3A3A) else raw
+    var color = base
+    var step = 0
+    while (color.luminance() > 0.16f && step < 10) {
+        color = lerp(color, Color.Black, 0.25f)
+        step++
+    }
+    return color
+}
 private val ArtworkBesideTitleMaxHeight = 600.dp
 private val QueueSheetCornerRadius = 28.dp

@@ -259,12 +259,7 @@ internal suspend fun animateLyricsItemAppearance(
 }
 
 @Composable
-internal fun resolveLyricsTextColor(textColor: Color): Color =
-    if (Settings.shared.lyricsNeutralColor) {
-        if (textColor.luminance() > 0.5f) Color.White else Color.Black
-    } else {
-        lyricsPaletteTextColor(MaterialTheme.colorScheme, textColor.luminance() > 0.5f)
-    }
+internal fun resolveLyricsTextColor(textColor: Color): Color = Color.White
 
 @Composable
 fun LyricsView(
@@ -331,7 +326,7 @@ fun LyricsView(
         }
     }
     val shouldFollowPlayback = isAutoScrollEnabled && isLrcSynced && !isSelectionMode
-    val secondaryTextColor = remember(textColor) { textColor.copy(alpha = 0.7f) }
+    val secondaryTextColor = remember(textColor) { Color.White.copy(alpha = 0.45f) }
     val textMeasurer = rememberTextMeasurer(cacheSize = LYRICS_TEXT_MEASURER_CACHE_SIZE)
 
     val positionFlow =
@@ -1180,12 +1175,11 @@ fun LyricsView(
         ) {
             when {
                 isLoading && lyrics.isEmpty() -> {
-                    val lineHeight = with(density) { (Settings.shared.lyricsTextSize * textSizeMultiplier).sp.toDp() }
-                    LyricsLoadingPlaceholder(
-                        textColor = textColor,
-                        textAlign = providerTextAlign,
-                        lineHeight = lineHeight,
-                        anchorTop = (with(density) { anchorY.toDp() } - lineHeight / 2).coerceAtLeast(0.dp),
+                    Text(
+                        text = "Loading lyrics...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = secondaryTextColor,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
 

@@ -615,24 +615,7 @@ private fun Dice(
 ) {
     val morphing = rollFrame.morph > 0f
     var diceWidthPx by remember { mutableIntStateOf(0) }
-    val shape =
-        if (!morphing) {
-            DiceRestingShape
-        } else {
-            val cornerPx = with(LocalDensity.current) { DiceCornerRadius.toPx() }
-            val morph =
-                remember(diceWidthPx, cornerPx) {
-                    // The rectangle spans 2 units before normalizing, so the rounding is the corner's share of half the width.
-                    val rounding = if (diceWidthPx > 0) (cornerPx * 2f / diceWidthPx).coerceAtMost(1f) else 0f
-                    Morph(RoundedPolygon.rectangle(rounding = CornerRounding(rounding)).normalized(), MaterialShapes.Cookie4Sided)
-                }
-            remember(morph, rollFrame.morph) {
-                GenericShape { size, _ ->
-                    addPath(morph.toPath(rollFrame.morph))
-                    transform(Matrix().apply { scale(size.width, size.height) })
-                }
-            }
-        }
+    val shape = DiceRestingShape
     val surpriseLabel = stringResource(Res.string.speed_dial_surprise_action)
     val loadingLabel = stringResource(Res.string.loading)
 

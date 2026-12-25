@@ -5,10 +5,14 @@ package com.metrolist.shared.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,17 +21,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,12 +52,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_a_song
 import com.metrolist.shared.generated.resources.add_to_playlist
@@ -72,10 +84,9 @@ import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
 import com.metrolist.shared.ui.components.LazyListScrollbar
-import com.metrolist.shared.ui.components.PlaylistHeader
+import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.PlaylistHeaderActions
 import com.metrolist.shared.ui.components.ReorderMenu
-import com.metrolist.shared.ui.components.ScrollingAddButton
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
@@ -663,52 +674,244 @@ fun PlaylistContent(
                             }
 
                             item(key = "header") {
+                                var showSortControls by remember { mutableStateOf(false) }
                                 Box(itemModifier) {
                                     if (loadingHeader != null) {
                                         loadingHeader()
                                     } else {
-                                        PlaylistHeader(
-                                            modifier = Modifier.onSecondaryClick(onMoreOptions),
-                                            playlist = headerPlaylist,
-                                            titleModifier =
-                                                Modifier.onGloballyPositioned {
-                                                    titleBottom =
-                                                        it.positionInWindow().y + it.size.height
-                                                },
-                                            onEdit = onEdit,
-                                            cover = cover,
-                                            previewThumbnail = previewThumbnail,
-                                            isWide = false,
-                                            songCountLabel = songCountLabel,
-                                            onAuthorClick = onArtistClick,
-                                            fallbackIcon = fallbackIcon,
-                                            isMedium = isMedium,
-                                            mediumArtworkSize = mediumArtworkSize,
-                                            actions =
-                                                if (showPlayback || onAddToLibrary != null) {
-                                                    {
-                                                        PlaylistHeaderActions(
-                                                            onPlayAll = onPlayAll,
-                                                            onShuffle = onShuffle,
-                                                            playLabel = text.play,
-                                                            shuffleLabel = text.shuffle,
-                                                            showPlayback = showPlayback,
-                                                            isFavorite = isFavorite,
-                                                            onFavorite = onAddToLibrary,
-                                                            buttonHeight = 40.dp,
+                                        Column(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .background(Color(0xFF121212))
+                                                    .padding(horizontal = CollectionHeaderHorizontalPadding, vertical = 12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                PlaylistCoverImage(
+                                                    url =
+                                                        headerPlaylist?.let {
+                                                            it.customThumbnail ?: it.thumbnail
+                                                        },
+                                                    previewUrl = previewThumbnail,
+                                                    modifier = Modifier.size(116.dp).clip(RoundedCornerShape(6.dp)),
+                                                )
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    Text(
+                                                        text = headerPlaylist?.title.orEmpty(),
+                                                        color = Color.White,
+                                                        fontSize = 22.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        lineHeight = 26.sp,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier =
+                                                            Modifier.onGloballyPositioned {
+                                                                titleBottom = it.positionInWindow().y + it.size.height
+                                                            },
+                                                    )
+                                                    headerPlaylist?.author?.takeIf(String::isNotBlank)?.let { author ->
+                                                        Text(
+                                                            text = author,
+                                                            color = Color(0xFFB3B3B3),
+                                                            fontSize = 13.sp,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
                                                         )
                                                     }
-                                                } else {
-                                                    null
-                                                },
-                                        )
+                                                }
+                                            }
+                                            if (songCountLabel.isNotBlank()) {
+                                                Text(
+                                                    text = songCountLabel,
+                                                    color = Color(0xFFB3B3B3),
+                                                    fontSize = 12.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                            // Action Row: wired borderless icons left, Shuffle + #1DB954 Play circle right.
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    if (onAddToLibrary != null) {
+                                                        IconButton(
+                                                            onClick = onAddToLibrary,
+                                                            modifier = Modifier.size(40.dp),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector =
+                                                                    if (isFavorite) {
+                                                                        MetrolistIcons.Filled.Favorite
+                                                                    } else {
+                                                                        MetrolistIcons.Outlined.FavoriteBorder
+                                                                    },
+                                                                contentDescription = null,
+                                                                tint = if (isFavorite) Color(0xFF1DB954) else Color.White,
+                                                                modifier = Modifier.size(24.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    if (onMoreOptions != null) {
+                                                        IconButton(
+                                                            onClick = onMoreOptions,
+                                                            modifier = Modifier.size(40.dp),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = MetrolistIcons.Filled.MoreHoriz,
+                                                                contentDescription = null,
+                                                                tint = Color.White,
+                                                                modifier = Modifier.size(24.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                if (showPlayback) {
+                                                    Row(
+                                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                    ) {
+                                                        IconButton(
+                                                            onClick = onShuffle,
+                                                            modifier = Modifier.size(40.dp),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = MetrolistIcons.Rounded.Shuffle,
+                                                                contentDescription = text.shuffle,
+                                                                tint = Color(0xFFB3B3B3),
+                                                                modifier = Modifier.size(24.dp),
+                                                            )
+                                                        }
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .size(52.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(Color(0xFF1DB954))
+                                                                    .clickable(onClick = onPlayAll),
+                                                            contentAlignment = Alignment.Center,
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = MetrolistIcons.Filled.PlayArrow,
+                                                                contentDescription = text.play,
+                                                                tint = Color.Black,
+                                                                modifier = Modifier.size(30.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            // Compact Pill Strip: + Add, Sort, Edit (only wired actions).
+                                            if (onAddSong != null || orderControls != null || onEdit != null) {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    if (onAddSong != null) {
+                                                        Surface(
+                                                            onClick = onAddSong,
+                                                            shape = CircleShape,
+                                                            color = Color(0xFF282828),
+                                                            modifier = Modifier.height(34.dp),
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier.padding(horizontal = 14.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                            ) {
+                                                                Icon(
+                                                                    MetrolistIcons.Filled.Add,
+                                                                    contentDescription = null,
+                                                                    tint = Color.White,
+                                                                    modifier = Modifier.size(16.dp),
+                                                                )
+                                                                Text(
+                                                                    text = "Add",
+                                                                    color = Color.White,
+                                                                    fontSize = 13.sp,
+                                                                    fontWeight = FontWeight.Medium,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                    if (orderControls != null) {
+                                                        Surface(
+                                                            onClick = { showSortControls = !showSortControls },
+                                                            shape = CircleShape,
+                                                            color = if (showSortControls) Color(0xFF3E3E3E) else Color(0xFF282828),
+                                                            modifier = Modifier.height(34.dp),
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier.padding(horizontal = 14.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                            ) {
+                                                                Icon(
+                                                                    MetrolistIcons.AutoMirrored.Outlined.List,
+                                                                    contentDescription = null,
+                                                                    tint = Color.White,
+                                                                    modifier = Modifier.size(16.dp),
+                                                                )
+                                                                Text(
+                                                                    text = "Sort",
+                                                                    color = Color.White,
+                                                                    fontSize = 13.sp,
+                                                                    fontWeight = FontWeight.Medium,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                    if (onEdit != null) {
+                                                        Surface(
+                                                            onClick = onEdit,
+                                                            shape = CircleShape,
+                                                            color = Color(0xFF282828),
+                                                            modifier = Modifier.height(34.dp),
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier.padding(horizontal = 14.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                            ) {
+                                                                Icon(
+                                                                    MetrolistIcons.Outlined.Edit,
+                                                                    contentDescription = null,
+                                                                    tint = Color.White,
+                                                                    modifier = Modifier.size(16.dp),
+                                                                )
+                                                                Text(
+                                                                    text = "Edit",
+                                                                    color = Color.White,
+                                                                    fontSize = 13.sp,
+                                                                    fontWeight = FontWeight.Medium,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if (showSortControls && orderControls != null) {
+                                                orderControls()
+                                            }
+                                        }
                                     }
                                 }
                             }
 
-                            if (loadingHeader == null &&
-                                (orderControls != null || aboveOrderControls != null || searchEnabled || isSearchOpen)
-                            ) {
+                            if (loadingHeader == null && (searchEnabled || isSearchOpen)) {
                                 item(key = "order_controls") {
                                     Box(itemModifier.then(controlsModifier)) {
                                         InlineSearchRow(
@@ -717,7 +920,7 @@ fun PlaylistContent(
                                             query = effectiveQuery,
                                             onQueryChange = updateSearchQuery,
                                             onClose = toggleSearch,
-                                            orderControls = orderControls,
+                                            orderControls = null,
                                             aboveOrderControls = aboveOrderControls,
                                         )
                                     }
@@ -833,22 +1036,6 @@ fun PlaylistContent(
                     }
                 }
             }
-        }
-        if (onAddSong != null) {
-            ScrollingAddButton(
-                label = stringResource(Res.string.add_a_song),
-                onClick = onAddSong,
-                state = rememberScrollingFabState(activeListState),
-                visible = !isSearchOpen && !selectionActive,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(
-                            end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                            bottom =
-                                contentPadding.calculateBottomPadding() + 16.dp,
-                        ),
-            )
         }
         if (isLoading) {
             ContainedLoadingIndicator(

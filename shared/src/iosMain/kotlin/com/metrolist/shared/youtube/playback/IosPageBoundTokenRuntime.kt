@@ -65,7 +65,7 @@ internal object IosPageBoundTokenRuntime : PageBoundPoTokenJavaScriptRuntime {
     }
 
     override suspend fun evaluate(script: String): String =
-        withTimeout(6_000L.milliseconds) {
+        withTimeout(12_000L.milliseconds) {
             mutex.withLock {
                 withContext(Dispatchers.Main) {
                     val view = checkNotNull(webView) { "iOS page-bound WebView is unavailable" }

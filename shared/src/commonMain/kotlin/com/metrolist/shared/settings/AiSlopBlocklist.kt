@@ -31,7 +31,7 @@ object AiSlopBlocklist {
     internal val activeEntries: Set<String> get() = if (Settings.shared.blockAiSlopArtists) entries else emptySet()
 
     suspend fun refresh(force: Boolean = false) {
-        if (!Settings.shared.blockAiSlopArtists) return
+        if (!force || !Settings.shared.blockAiSlopArtists) return
         val now = Clock.System.now().toEpochMilliseconds()
         if (!force && entries.isNotEmpty() && now - Settings.shared.aiSlopBlocklistUpdatedAt < REFRESH_INTERVAL_MS) return
         try {

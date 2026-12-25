@@ -108,7 +108,7 @@ fun PlaylistSnackbarHost(
 ) {
     val notices by PlaylistSaves.notices.collectAsState()
     // App notifications can be dismissed independently of running saves and failures.
-    val progress = notices.firstNotNullOfOrNull { it.progress }
+    val progress = notices.firstNotNullOfOrNull { it.progress }?.takeIf { it.total > 1 }
     if (hostState.currentSnackbarData == null && progress != null) {
         key(progress) {
             val completed by progress.completed.collectAsState()

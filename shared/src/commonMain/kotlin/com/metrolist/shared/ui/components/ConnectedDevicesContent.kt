@@ -281,7 +281,7 @@ private fun DeviceEmblem(large: Boolean = false) {
         Modifier
             .size(
                 if (large) 136.dp else 56.dp,
-            ).background(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie7Sided.toPolygonShape()),
+            ).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
