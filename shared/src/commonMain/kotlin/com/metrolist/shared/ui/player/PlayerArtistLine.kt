@@ -120,7 +120,7 @@ fun PlayerArtistLine(
     modifier: Modifier = Modifier,
     centered: Boolean = false,
     iterations: Int = 1,
-    initialDelayMillis: Int = 3000,
+    initialDelayMillis: Int = 2500,
     fallbackText: String = stringResource(Res.string.unknown_artist),
     isExplicit: Boolean = false,
 ) {

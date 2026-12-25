@@ -396,6 +396,7 @@ class LibraryViewModel(
                 .map { it.delegatedSessionId }
                 .distinctUntilChanged()
                 .collect { pageId ->
+                    if (initialSession) delay(2.seconds)
                     refresh(force = !initialSession || pageId != null)
                     initialSession = false
                 }

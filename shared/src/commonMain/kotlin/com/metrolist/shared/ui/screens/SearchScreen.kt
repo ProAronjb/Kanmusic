@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -311,6 +312,19 @@ fun SearchBar(
             val searchBarColors =
                 SearchBarDefaults.colors(
                     containerColor = Color.White,
+                    inputFieldColors =
+                        SearchBarDefaults.inputFieldColors(
+                            focusedTextColor = Color.Black,
+                            unfocusedTextColor = Color.Black,
+                            cursorColor = Color.Black,
+                            selectionColors = TextSelectionColors(Color.Black, Color.Black.copy(alpha = 0.2f)),
+                            focusedPlaceholderColor = Color(0xFF555555),
+                            unfocusedPlaceholderColor = Color(0xFF555555),
+                            focusedLeadingIconColor = Color.Black,
+                            unfocusedLeadingIconColor = Color.Black,
+                            focusedTrailingIconColor = Color.Black,
+                            unfocusedTrailingIconColor = Color.Black,
+                        ),
                 )
             Surface(
                 shape = RoundedCornerShape(6.dp),
@@ -324,7 +338,7 @@ fun SearchBar(
                             Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester),
-                        placeholder = { Text(text = placeholder, color = Color(0xFF4A4A4A), maxLines = 1, overflow = TextOverflow.Clip) },
+                        placeholder = { Text(text = placeholder, color = Color(0xFF555555), maxLines = 1, overflow = TextOverflow.Clip) },
                         leadingIcon = {
                             if (isQuerySubmitted) {
                                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {

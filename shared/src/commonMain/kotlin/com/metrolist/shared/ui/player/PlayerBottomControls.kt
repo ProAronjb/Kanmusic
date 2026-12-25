@@ -162,23 +162,16 @@ internal fun PlayerBottomControls(
                 Spacer(modifier = Modifier.height(if (compactHandleSpace) 8.dp else 16.dp))
             }
         }
-        // Exact Spotify bottom utility row: native iOS AirPlay on left; Share and Queue on right.
+        // Bottom utility row: Share and Queue aligned to the right.
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .padding(top = 6.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier.size(44.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                AirPlayRouteButton()
-            }
-
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

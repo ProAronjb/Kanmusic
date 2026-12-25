@@ -29,6 +29,7 @@ import coil3.size.Scale
 import com.metrolist.shared.ui.player.ShareMiniPlayerArtwork
 import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.utils.rememberCachedArtworkPreview
+import com.metrolist.shared.utils.sizedArtworkUrl
 
 @Composable
 fun AsyncImage(
@@ -48,11 +49,12 @@ fun AsyncImage(
     val sizeResolver = rememberConstraintsSizeResolver()
     val preview = rememberCachedArtworkPreview(url, previewUrl)
     val decodeScale = if (contentScale == ContentScale.Fit || contentScale == ContentScale.Inside) Scale.FIT else Scale.FILL
+    val resolvedUrl = remember(url) { url?.let { sizedArtworkUrl(it, 544) } }
     val request =
-        remember(url, context, sizeResolver, decodeScale, preview) {
+        remember(resolvedUrl, context, sizeResolver, decodeScale, preview) {
             ImageRequest
                 .Builder(context)
-                .data(url)
+                .data(resolvedUrl)
                 .placeholderMemoryCacheKey(preview?.first)
                 .error(preview?.second?.image)
                 .size(sizeResolver)
