@@ -3087,12 +3087,9 @@ fun PlayerScreen(
                                     val previewLines =
                                         remember(uiState.lyrics) {
                                             uiState.lyrics
-                                                ?.lineSequence()
-                                                ?.map { line -> line.replace(Regex("""\[[0-9]{1,2}:[0-9]{2}(?:[.:][0-9]{1,3})?]"""), "").trim() }
-                                                ?.filter { it.isNotBlank() }
-                                                ?.take(5)
-                                                ?.toList()
-                                                .orEmpty()
+                                                .map { it.text.trim() }
+                                                .filter { it.isNotBlank() }
+                                                .take(5)
                                         }
                                     val cardAccent =
                                         remember(playerColorScheme.primaryContainer) {
