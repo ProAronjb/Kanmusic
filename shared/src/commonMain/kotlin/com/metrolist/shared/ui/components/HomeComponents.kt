@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -146,7 +147,7 @@ fun SectionTitle(
                 style = titleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
+                color = Color.White,
             )
         }
 
@@ -157,7 +158,7 @@ fun SectionTitle(
                         text = seeAllLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = Color(0xFFB3B3B3),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -205,39 +206,28 @@ private fun SectionActionButton(
     onClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
-    val boxSize = if (isWide) 56.dp else 48.dp
-    val surfaceSize = Modifier.size(40.dp, 32.dp)
-    val iconSize = 20.dp
+    val boxSize = if (isWide) 48.dp else 40.dp
+    val iconSize = 22.dp
 
-    Box(
-        modifier = Modifier.size(boxSize),
-        contentAlignment = Alignment.Center,
-    ) {
-        val content: @Composable () -> Unit = {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(iconSize),
-                )
-            }
-        }
-        if (onClick != null) {
-            Surface(
-                modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
-                onClick = onClick,
-                content = content,
-            )
-        } else {
-            Surface(
-                modifier = surfaceSize,
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.primary,
-                content = content,
+    val content: @Composable () -> Unit = {
+        Box(modifier = Modifier.size(boxSize), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier.size(iconSize),
             )
         }
+    }
+    if (onClick != null) {
+        Surface(
+            modifier = Modifier.size(boxSize),
+            shape = RoundedCornerShape(100.dp),
+            color = Color.Transparent,
+            onClick = onClick,
+            content = content,
+        )
+    } else {
+        content()
     }
 }

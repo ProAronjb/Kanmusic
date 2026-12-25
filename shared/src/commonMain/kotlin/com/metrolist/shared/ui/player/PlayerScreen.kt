@@ -169,6 +169,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.lyrics.LyricsUtils
@@ -1280,7 +1281,7 @@ fun PlayerScreen(
 
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
-    val shouldFetchLyrics = playerContentState.isActive && (uiState.isLyricsVisible || uiState.isSubtitleActive)
+    val shouldFetchLyrics = playerContentState.isActive
     val showActiveLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi
     val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && showActiveLyrics)
 
@@ -2077,35 +2078,35 @@ fun PlayerScreen(
                                 )
                             }
                         } else {
-                            // Split-screen windows can be shorter than the controls; scroll instead of overlapping them.
                             val portraitScroll = rememberScrollState()
-                            val scrollsPortrait = maxHeight < MinPortraitPlayerHeight
-                            // Open on the playback controls; the bottom bar would otherwise cover them.
-                            LaunchedEffect(scrollsPortrait) {
-                                if (scrollsPortrait) {
-                                    portraitScroll.scrollTo(snapshotFlow { portraitScroll.maxValue }.first { it > 0 })
-                                }
-                            }
+                            val portraitViewportHeight = (maxHeight - QueuePeekHeight - 36.dp).coerceAtLeast(MinPortraitPlayerHeight)
                             Column(
                                 modifier =
                                     Modifier
-                                        .fillMaxWidth()
-                                        .then(
-                                            if (scrollsPortrait) {
-                                                // Pulling down past the top still collapses the player.
-                                                Modifier
-                                                    .nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection)
-                                                    .verticalScroll(portraitScroll)
-                                                    .height(MinPortraitPlayerHeight)
-                                            } else {
-                                                Modifier.fillMaxHeight()
-                                            },
-                                        ).windowInsetsPadding(WindowInsets.safeDrawing)
+                                        .fillMaxSize()
+                                        .windowInsetsPadding(WindowInsets.safeDrawing)
                                         .windowInsetsPadding(
                                             WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom),
                                         ).padding(horizontal = if (compactLyrics) 10.dp else 24.dp)
-                                        .padding(top = 4.dp),
+                                        .padding(top = 4.dp)
+                                        .then(
+                                            if (!uiState.isLyricsVisible) {
+                                                Modifier
+                                                    .nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection)
+                                                    .verticalScroll(portraitScroll)
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
                             ) {
+                                Column(
+                                    modifier =
+                                        if (!uiState.isLyricsVisible) {
+                                            Modifier.fillMaxWidth().height(portraitViewportHeight)
+                                        } else {
+                                            Modifier.fillMaxSize()
+                                        },
+                                ) {
                                 AnimatedContent(
                                     targetState = uiState.isLyricsVisible,
                                     transitionSpec = {
@@ -2394,132 +2395,59 @@ fun PlayerScreen(
                                                         }
                                                     }
 
-                                                    if (!showVideoButton && playerType == PlayerType.CLASSIC) {
-                                                        Column(
-                                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp),
-                                                        ) {
-                                                            Text(
-                                                                text = stringResource(Res.string.now_playing),
-                                                                style = MaterialTheme.typography.titleMedium,
-                                                                color = textBackgroundColor,
-                                                                maxLines = 1,
-                                                            )
-                                                            uiState.queueTitle?.takeIf { it.isNotBlank() }?.let { playingFrom ->
-                                                                Text(
-                                                                    text = playingFrom,
-                                                                    style = MaterialTheme.typography.titleMedium,
-                                                                    color = textBackgroundColor.copy(alpha = 0.8f),
-                                                                    maxLines = 1,
-                                                                    modifier =
-                                                                        Modifier.playbackMarquee(
-                                                                            iterations = if (LocalPlayerContentActive.current) 1 else 0,
-                                                                            initialDelayMillis = 3000,
-                                                                            velocity = 30.dp,
-                                                                        ),
-                                                                )
-                                                            }
-                                                        }
+                                                    if (!showVideoButton) {
+                                                        val playingFrom =
+                                                            uiState.queueTitle?.takeIf { it.isNotBlank() }
+                                                                ?: stringResource(Res.string.now_playing)
+                                                        Text(
+                                                            text = playingFrom,
+                                                            color = Color.White,
+                                                            fontSize = 13.sp,
+                                                            fontWeight = FontWeight.Medium,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier =
+                                                                Modifier
+                                                                    .align(Alignment.Center)
+                                                                    .padding(horizontal = 52.dp)
+                                                                    .playbackMarquee(
+                                                                        iterations = if (LocalPlayerContentActive.current) 1 else 0,
+                                                                        initialDelayMillis = 3000,
+                                                                        velocity = 30.dp,
+                                                                    ),
+                                                        )
                                                     }
 
                                                     if (onTopCollapse != null && !isTv) {
-                                                        FilledIconButton(
+                                                        IconButton(
                                                             onClick = {
                                                                 hapticManager.perform(HapticEvent.PRESS)
                                                                 onTopCollapse()
                                                             },
-                                                            shapes = IconButtonDefaults.shapes(shape = CircleShape),
-                                                            colors =
-                                                                IconButtonDefaults.filledIconButtonColors(
-                                                                    containerColor =
-                                                                        if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                            playerAccentContainerColor().copy(
-                                                                                alpha = topActionContainerColor.alpha,
-                                                                            )
-                                                                        } else {
-                                                                            topActionContainerColor
-                                                                        },
-                                                                    contentColor =
-                                                                        if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                            playerOnAccentContentColor()
-                                                                        } else {
-                                                                            topActionContentColor
-                                                                        },
-                                                                ),
-                                                            modifier =
-                                                                Modifier
-                                                                    .align(Alignment.CenterStart)
-                                                                    .size(36.dp)
-                                                                    .then(
-                                                                        if (useLightClassicActionColors) {
-                                                                            Modifier
-                                                                        } else {
-                                                                            Modifier.playerControlBlend()
-                                                                        },
-                                                                    ),
+                                                            modifier = Modifier.align(Alignment.CenterStart).size(40.dp),
                                                         ) {
                                                             Icon(
                                                                 imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
                                                                 contentDescription = stringResource(Res.string.collapse),
-                                                                modifier = Modifier.size(24.dp),
+                                                                tint = Color.White,
+                                                                modifier = Modifier.size(28.dp),
                                                             )
                                                         }
                                                     }
 
-                                                    Row(
-                                                        modifier = Modifier.align(Alignment.CenterEnd),
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
+                                                    IconButton(
+                                                        onClick = {
+                                                            hapticManager.perform(HapticEvent.PRESS)
+                                                            showPlayerMenu = true
+                                                        },
+                                                        modifier = Modifier.align(Alignment.CenterEnd).size(40.dp),
                                                     ) {
-                                                        if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
-                                                            Settings.shared.isPlayerCastButtonVisible
-                                                        ) {
-                                                            FilledIconButton(
-                                                                onClick = {
-                                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                                    openCastDialog()
-                                                                },
-                                                                shapes = IconButtonDefaults.shapes(shape = CircleShape),
-                                                                colors =
-                                                                    IconButtonDefaults.filledIconButtonColors(
-                                                                        containerColor =
-                                                                            if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                                playerAccentContainerColor().copy(
-                                                                                    alpha = topActionContainerColor.alpha,
-                                                                                )
-                                                                            } else {
-                                                                                topActionContainerColor
-                                                                            },
-                                                                        contentColor =
-                                                                            if (playerType != PlayerType.CLASSIC && castState.isConnected) {
-                                                                                playerOnAccentContentColor()
-                                                                            } else {
-                                                                                topActionContentColor
-                                                                            },
-                                                                    ),
-                                                                modifier =
-                                                                    Modifier
-                                                                        .size(36.dp)
-                                                                        .then(
-                                                                            if (useLightClassicActionColors) {
-                                                                                Modifier
-                                                                            } else {
-                                                                                Modifier.playerControlBlend()
-                                                                            },
-                                                                        ),
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector =
-                                                                        if (castState.isConnected) {
-                                                                            MetrolistIcons.Filled.Cast
-                                                                        } else {
-                                                                            MetrolistIcons.Outlined.Cast
-                                                                        },
-                                                                    contentDescription = stringResource(Res.string.cast),
-                                                                    modifier = Modifier.size(20.dp),
-                                                                )
-                                                            }
-                                                        }
+                                                        Icon(
+                                                            imageVector = MetrolistIcons.Filled.MoreHoriz,
+                                                            contentDescription = stringResource(Res.string.more_options),
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(24.dp),
+                                                        )
                                                     }
                                                 }
                                             }
@@ -2991,35 +2919,41 @@ fun PlayerScreen(
                                                 onButtonColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                             )
                                         } else {
-                                            PlayerActionRow(
-                                                isLyricsVisible = uiState.isLyricsVisible,
-                                                isLyricsExpanded = uiState.isLyricsExpanded,
-                                                onToggleLyricsExpanded = {
-                                                    Logger.d(
-                                                        "Haptics",
-                                                        "Trigger PlayerScreen lyrics expand click expanded=${!uiState.isLyricsExpanded}",
-                                                    )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            IconButton(
+                                                onClick = {
                                                     hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.setLyricsExpanded(!uiState.isLyricsExpanded)
+                                                    showPlayerMenu = true
                                                 },
-                                                onShowLyricsMenu = { showLyricsMenu = true },
-                                                isLiked = isLiked,
-                                                onLikeClick = {
+                                                modifier = Modifier.size(40.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
+                                                    contentDescription = stringResource(Res.string.more_options),
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
                                                     Logger.d("Haptics", "Trigger PlayerScreen like click liked=$isLiked")
                                                     hapticManager.toggle(!isLiked)
                                                     toggleDisplayedLike()
                                                 },
-                                                onShareClick = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen share click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    shareDisplayedSong()
-                                                },
-                                                onAltShareClick = { onCopied ->
-                                                    Logger.d("Haptics", "Trigger PlayerScreen alt share click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    copyDisplayedSongLink(onCopied)
-                                                },
-                                            )
+                                                modifier = Modifier.size(40.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector =
+                                                        if (isLiked) MetrolistIcons.Filled.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
+                                                    contentDescription = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
+                                                    tint = if (isLiked) Color(0xFF1DB954) else Color.White,
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            }
+                                        }
                                         }
                                     }
                                 }
@@ -3146,32 +3080,139 @@ fun PlayerScreen(
                                         }
                                     }
                                 }
-
-                                playerControlsTransition.AnimatedVisibility(
-                                    visible = { (expanded, minimalUi) -> !minimalUi && !(uiState.isLyricsVisible && expanded) },
-                                    enter = lyricsControlsEnter,
-                                    exit = lyricsControlsExit,
-                                ) {
-                                    Spacer(
-                                        modifier =
-                                            Modifier.height(
-                                                when {
-                                                    compactLyrics -> queueCollapsedBound - navigationBarBottomPadding
-                                                    usesCompactQueuePeek -> QueuePeekHeight
-                                                    else -> QueuePeekHeight + 32.dp
-                                                },
-                                            ),
-                                    )
                                 }
-                                playerControlsTransition.AnimatedVisibility(
-                                    visible = { (expanded, minimalUi) ->
-                                        expanded && playerType == PlayerType.CLASSIC && controlsVisible &&
-                                            !minimalUi
-                                    },
-                                    enter = lyricsControlsEnter,
-                                    exit = lyricsControlsExit,
-                                ) {
-                                    Spacer(modifier = Modifier.height(24.dp))
+
+                                // Scroll-down Spotify Lyrics preview & About the artist cards.
+                                if (!uiState.isLyricsVisible && !isListenTogetherGuest) {
+                                    val previewLines =
+                                        remember(uiState.lyrics) {
+                                            uiState.lyrics
+                                                ?.lineSequence()
+                                                ?.map { line -> line.replace(Regex("""\[[0-9]{1,2}:[0-9]{2}(?:[.:][0-9]{1,3})?]"""), "").trim() }
+                                                ?.filter { it.isNotBlank() }
+                                                ?.take(5)
+                                                ?.toList()
+                                                .orEmpty()
+                                        }
+                                    val cardAccent =
+                                        remember(playerColorScheme.primaryContainer) {
+                                            playerColorScheme.primaryContainer.takeIf { it != Color(0xFF163A24) } ?: Color(0xFF535353)
+                                        }
+                                    Spacer(Modifier.height(16.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = cardAccent,
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clickable { viewModel.setLyricsVisible(true) },
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            Text(
+                                                text = "Lyrics preview",
+                                                color = Color.White,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                            if (previewLines.isNotEmpty()) {
+                                                previewLines.forEach { line ->
+                                                    Text(
+                                                        text = line,
+                                                        color = Color.Black,
+                                                        fontSize = 19.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        lineHeight = 24.sp,
+                                                    )
+                                                }
+                                            } else {
+                                                Text(
+                                                    text = "No lyrics available",
+                                                    color = Color.White.copy(alpha = 0.75f),
+                                                    fontSize = 15.sp,
+                                                )
+                                            }
+                                            Spacer(Modifier.height(4.dp))
+                                            Surface(
+                                                onClick = { viewModel.setLyricsVisible(true) },
+                                                shape = CircleShape,
+                                                color = Color.White,
+                                            ) {
+                                                Text(
+                                                    text = "Show lyrics",
+                                                    color = Color.Black,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    val primaryArtist = currentSong?.artists?.firstOrNull()
+                                    if (primaryArtist != null) {
+                                        Spacer(Modifier.height(14.dp))
+                                        Surface(
+                                            onClick = { primaryArtist.id?.let(onNavigateToArtist) },
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = Color(0xFF242424),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column {
+                                                val artistPhoto = primaryArtist.thumbnail
+                                                if (!artistPhoto.isNullOrBlank()) {
+                                                    Box(modifier = Modifier.fillMaxWidth().height(180.dp)) {
+                                                        AsyncImage(
+                                                            url = artistPhoto,
+                                                            contentDescription = primaryArtist.name,
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                        )
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .fillMaxSize()
+                                                                    .background(
+                                                                        Brush.verticalGradient(
+                                                                            0f to Color.Black.copy(alpha = 0.55f),
+                                                                            0.5f to Color.Transparent,
+                                                                            1f to Color(0xFF242424),
+                                                                        ),
+                                                                    ),
+                                                        )
+                                                        Text(
+                                                            text = "About the artist",
+                                                            color = Color.White,
+                                                            fontSize = 14.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            modifier = Modifier.align(Alignment.TopStart).padding(16.dp),
+                                                        )
+                                                    }
+                                                }
+                                                Column(
+                                                    modifier = Modifier.padding(16.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    if (artistPhoto.isNullOrBlank()) {
+                                                        Text(
+                                                            text = "About the artist",
+                                                            color = Color.White,
+                                                            fontSize = 14.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = primaryArtist.name,
+                                                        color = Color.White,
+                                                        fontSize = 20.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(QueuePeekHeight + 48.dp))
                                 }
                             }
                         }
@@ -3216,7 +3257,7 @@ fun PlayerScreen(
                                 backHandlerEnabled = isPlayerBackHandlerEnabled,
                                 predictiveBack = true,
                                 modifier = Modifier.fillMaxSize().padding(top = queueSheetTopPadding),
-                                isDraggableWhenCollapsed = true,
+                                isDraggableWhenCollapsed = false,
                                 collapsedContentAlpha = { progress -> (1f - progress * 5f).coerceIn(0f, 1f) },
                                 contentAlpha = { progress -> ((progress - 0.2f) * 4f).coerceIn(0f, 1f) },
                                 preserveContentWhenCollapsed = false,
@@ -3266,6 +3307,7 @@ fun PlayerScreen(
                                                 navigationBarBottomPadding = navigationBarBottomPadding,
                                                 onOpenQueue = ::openQueueSheet,
                                                 onShowPlayerMenu = { showPlayerMenu = true },
+                                                onShareClick = shareDisplayedSong,
                                                 isLyricsVisible = uiState.isLyricsVisible,
                                                 onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
                                                 isVideoAvailable = uiState.isVideoAvailable,

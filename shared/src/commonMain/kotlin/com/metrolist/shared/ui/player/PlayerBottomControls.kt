@@ -98,6 +98,7 @@ internal fun PlayerBottomControls(
     navigationBarBottomPadding: Dp,
     onOpenQueue: () -> Unit,
     onShowPlayerMenu: () -> Unit,
+    onShareClick: (() -> Unit)? = null,
     isLyricsVisible: Boolean,
     onIsLyricsVisibleChange: (Boolean) -> Unit,
     isVideoAvailable: Boolean = false,
@@ -192,7 +193,7 @@ internal fun PlayerBottomControls(
                                 indication = null,
                             ) {
                                 hapticManager.perform(HapticEvent.PRESS)
-                                onShowPlayerMenu()
+                                (onShareClick ?: onShowPlayerMenu)()
                             },
                     contentAlignment = Alignment.Center,
                 ) {

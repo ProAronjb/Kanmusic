@@ -13,6 +13,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -158,6 +159,7 @@ import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab_description
+import com.metrolist.shared.generated.resources.new_playlist
 import com.metrolist.shared.generated.resources.offline_mode
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.playback_error_no_playable_stream
@@ -960,6 +962,19 @@ fun MobileApp(
                                     }
                                 },
                                 actions = {
+                                    if (selectedTab == MobileRoute.Library) {
+                                        IconButton(
+                                            onClick = playlistWorkflow::showCreate,
+                                            shapes = IconButtonDefaults.shapes(),
+                                        ) {
+                                            Icon(
+                                                MetrolistIcons.Filled.Add,
+                                                contentDescription = stringResource(Res.string.new_playlist),
+                                                tint = Color.White,
+                                                modifier = Modifier.size(26.dp),
+                                            )
+                                        }
+                                    }
                                     if (Settings.shared.devtoolsUnlocked) {
                                         IconButton(
                                             onClick = { open(MobileRoute.Settings(initialPage = SettingsPageId.DEVTOOLS)) },
@@ -1607,8 +1622,46 @@ fun MobileApp(
 
                                                 SettingsPageId.STORAGE, SettingsPageId.BACKUP_RESTORE -> {
                                                     val downloadsTitle = stringResource(Res.string.downloaded)
-                                                    iosSettingsPageContent(page) {
-                                                        open(MobileRoute.SongCollection("downloaded", downloadsTitle))
+                                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                                        if (page == SettingsPageId.STORAGE) {
+                                                            Row(
+                                                                modifier =
+                                                                    Modifier
+                                                                        .fillMaxWidth()
+                                                                        .clickable { open(MobileRoute.SongCollection("cached", "Cached songs")) }
+                                                                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                                            ) {
+                                                                Icon(
+                                                                    MetrolistIcons.Outlined.Storage,
+                                                                    contentDescription = null,
+                                                                    tint = Color.White,
+                                                                    modifier = Modifier.size(22.dp),
+                                                                )
+                                                                Column(modifier = Modifier.weight(1f)) {
+                                                                    Text(
+                                                                        text = "Cached songs",
+                                                                        style = MaterialTheme.typography.bodyLarge,
+                                                                        color = Color.White,
+                                                                    )
+                                                                    Text(
+                                                                        text = "View and manage cached audio tracks",
+                                                                        style = MaterialTheme.typography.bodySmall,
+                                                                        color = Color(0xFFB3B3B3),
+                                                                    )
+                                                                }
+                                                                Icon(
+                                                                    MetrolistIcons.Outlined.ChevronRight,
+                                                                    contentDescription = null,
+                                                                    tint = Color(0xFFB3B3B3),
+                                                                    modifier = Modifier.size(20.dp),
+                                                                )
+                                                            }
+                                                        }
+                                                        iosSettingsPageContent(page) {
+                                                            open(MobileRoute.SongCollection("downloaded", downloadsTitle))
+                                                        }
                                                     }
                                                 }
 

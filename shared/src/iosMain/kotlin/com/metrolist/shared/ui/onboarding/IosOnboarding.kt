@@ -1,18 +1,23 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.metrolist.shared.ui.onboarding
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,164 +25,128 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.app_name
-import com.metrolist.shared.generated.resources.back
-import com.metrolist.shared.generated.resources.finish
+import com.metrolist.shared.generated.resources.continue_action
+import com.metrolist.shared.generated.resources.kanyon_icon
 import com.metrolist.shared.generated.resources.log_in
-import com.metrolist.shared.generated.resources.logo
-import com.metrolist.shared.generated.resources.no
-import com.metrolist.shared.generated.resources.onboarding_begin_setup
-import com.metrolist.shared.generated.resources.onboarding_crash_reports_description
-import com.metrolist.shared.generated.resources.onboarding_crash_reports_title
-import com.metrolist.shared.generated.resources.onboarding_finish_description
-import com.metrolist.shared.generated.resources.onboarding_finish_title
-import com.metrolist.shared.generated.resources.onboarding_sentry_diagnostics
-import com.metrolist.shared.generated.resources.onboarding_sentry_opt_in
-import com.metrolist.shared.generated.resources.onboarding_sentry_private
-import com.metrolist.shared.generated.resources.onboarding_settings_hint
-import com.metrolist.shared.generated.resources.onboarding_welcome_privacy_description
-import com.metrolist.shared.generated.resources.privacy_policy
-import com.metrolist.shared.generated.resources.restore_from_backup
-import com.metrolist.shared.generated.resources.side_menu_welcome
-import com.metrolist.shared.generated.resources.yes
+import com.metrolist.shared.generated.resources.onboarding_restore_backup
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.utils.isCrashReportingAvailable
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * Single-screen dark welcome onboarding for Kanyon Play on iOS.
+ * Telemetry/crash reporting is always disabled by default (no blank Yes/No step).
+ */
 @Composable
 internal fun IosOnboarding(onComplete: (sendCrashReports: Boolean, login: Boolean, restore: Boolean) -> Unit) {
-    val pages =
-        buildList {
-            add(OnboardingPage.WELCOME)
-            if (isCrashReportingAvailable()) add(OnboardingPage.CRASH_REPORTS)
-            add(OnboardingPage.FINISH)
-        }
-    var pageIndex by rememberSaveable { mutableIntStateOf(0) }
-    var consent by rememberSaveable { mutableStateOf(false) }
-    val page = pages[pageIndex]
+    Settings.shared.sentryEnabled = false
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Color(0xFF191414),
+        contentColor = Color.White,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF191414))
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 28.dp, vertical = 32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Spacer(Modifier.weight(1f))
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        OnboardingContent(
-            content =
-                OnboardingPageContent(
-                    page = page,
-                    title =
-                        stringResource(
-                            when (page) {
-                                OnboardingPage.WELCOME -> Res.string.side_menu_welcome
-                                OnboardingPage.CRASH_REPORTS -> Res.string.onboarding_crash_reports_title
-                                else -> Res.string.onboarding_finish_title
-                            },
-                        ),
-                    description =
-                        stringResource(
-                            when (page) {
-                                OnboardingPage.WELCOME -> Res.string.onboarding_welcome_privacy_description
-                                OnboardingPage.CRASH_REPORTS -> Res.string.onboarding_crash_reports_description
-                                else -> Res.string.onboarding_finish_description
-                            },
-                        ),
-                    icon =
-                        when (page) {
-                            OnboardingPage.WELCOME -> MetrolistIcons.Outlined.MusicNote
-                            OnboardingPage.CRASH_REPORTS -> MetrolistIcons.Outlined.Security
-                            else -> MetrolistIcons.Filled.Check
-                        },
-                    step = pageIndex + 1,
-                    stepCount = pages.size,
-                    primaryLabel =
-                        stringResource(
-                            when (page) {
-                                OnboardingPage.WELCOME -> Res.string.onboarding_begin_setup
-                                OnboardingPage.CRASH_REPORTS -> Res.string.yes
-                                else -> Res.string.finish
-                            },
-                        ),
-                    secondaryLabel = if (page == OnboardingPage.CRASH_REPORTS) stringResource(Res.string.no) else null,
-                    isWorking = false,
-                    error = null,
-                    backLabel = stringResource(Res.string.back),
-                    onPrimary = {
-                        when (page) {
-                            OnboardingPage.WELCOME -> {
-                                pageIndex++
-                            }
-
-                            OnboardingPage.CRASH_REPORTS -> {
-                                consent = true
-                                pageIndex++
-                            }
-
-                            else -> {
-                                onComplete(consent, false, false)
-                            }
-                        }
-                    },
-                    onSecondary =
-                        if (page == OnboardingPage.CRASH_REPORTS) {
-                            {
-                                consent = false
-                                pageIndex++
-                            }
-                        } else {
-                            null
-                        },
-                    onBack = if (pageIndex > 0) ({ pageIndex-- }) else null,
-                ),
-            welcomeContent = { modifier ->
                 Image(
-                    painterResource(Res.drawable.logo),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
-                    modifier = modifier,
+                    painter = painterResource(Res.drawable.kanyon_icon),
+                    contentDescription = "Kanyon Play",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(92.dp).clip(RoundedCornerShape(20.dp)),
                 )
-            },
-            featureContent = { featurePage ->
-                when (featurePage) {
-                    OnboardingPage.FINISH -> {
-                        Column(
-                            Modifier.fillMaxWidth().padding(top = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            FilledTonalButton(
-                                onClick = { onComplete(consent, true, false) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(stringResource(Res.string.log_in))
-                            }
-                            OutlinedButton(
-                                onClick = { onComplete(consent, false, true) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(stringResource(Res.string.restore_from_backup))
-                            }
-                            Text(
-                                stringResource(Res.string.onboarding_settings_hint),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 12.dp),
-                            )
-                        }
-                    }
 
-                    else -> {
-                    }
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    text = "Kanyon Play",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(Modifier.height(6.dp))
+
+                Text(
+                    text = "Kanyon Six",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFB3B3B3),
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(Modifier.weight(1f))
+
+                Button(
+                    onClick = { onComplete(false, true, false) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF1DB954),
+                            contentColor = Color.Black,
+                        ),
+                ) {
+                    Icon(MetrolistIcons.AutoMirrored.Filled.Login, contentDescription = null)
+                    Text(
+                        text = stringResource(Res.string.log_in),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
                 }
-            },
-        )
+
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedButton(
+                    onClick = { onComplete(false, false, true) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    shape = RoundedCornerShape(25.dp),
+                    border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(brush = SolidColor(Color(0xFF3E3E3E))),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                ) {
+                    Icon(MetrolistIcons.Outlined.SettingsBackupRestore, contentDescription = null)
+                    Text(
+                        text = stringResource(Res.string.onboarding_restore_backup),
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                TextButton(
+                    onClick = { onComplete(false, false, false) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFB3B3B3)),
+                ) {
+                    Text(text = stringResource(Res.string.continue_action))
+                }
+            }
+        }
     }
 }

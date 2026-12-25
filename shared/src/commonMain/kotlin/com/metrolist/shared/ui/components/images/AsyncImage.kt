@@ -57,7 +57,7 @@ fun AsyncImage(
                 .error(preview?.second?.image)
                 .size(sizeResolver)
                 .scale(decodeScale)
-                .crossfade(true)
+                .crossfade(false)
                 .build()
         }
     val painter =

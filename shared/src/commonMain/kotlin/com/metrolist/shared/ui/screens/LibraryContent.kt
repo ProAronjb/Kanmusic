@@ -9,6 +9,8 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -19,11 +21,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -33,10 +37,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -64,17 +71,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.shared.constants.AlbumFilter
 import com.metrolist.shared.constants.GridRowSpacing
@@ -754,6 +764,40 @@ fun LibraryContent(
                                     }
                                 }
                             }
+                            if (!isSearchOpen && selectedFilter != LibraryFilter.PLAYLISTS) {
+                                item(key = "kanyon_add_artists_row", span = { GridItemSpan(maxLineSpan) }) {
+                                    Row(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clickable { onSearchToggle() }
+                                                .padding(horizontal = 4.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .size(56.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFF282828)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = MetrolistIcons.Filled.Add,
+                                                contentDescription = "Add artists",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(26.dp),
+                                            )
+                                        }
+                                        Text(
+                                            text = "Add artists",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = Color.White,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -846,109 +890,115 @@ private fun LibraryHeader(
                 }
             },
         )
+        HorizontalDivider(
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+            thickness = 1.dp,
+            color = Color(0xFF1F1F1F),
+        )
+        var sortMenuExpanded by remember { mutableStateOf(false) }
+        val sortOptions = remember(selectedFilter) { LibrarySortType.entries.filter { it.isAvailableFor(selectedFilter) } }
         Row(
-            // LazyVerticalGrid supplies unbounded height, which can inflate expressive buttons under release optimizations.
-            Modifier.fillMaxWidth().height(SplitButtonDefaults.MediumContainerHeight),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().height(40.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SortSplitButton(
-                    options = LibrarySortType.entries.filter { it.isAvailableFor(selectedFilter) },
-                    selectedOption = sortType,
-                    optionLabel = { text.sortLabels.getValue(it) },
-                    onOptionSelected = { option ->
-                        Settings.shared.setLibrarySorting(
-                            sortingFilter,
-                            LibrarySorting(LibraryContentSort.valueOf(option.name), option.defaultDirection),
-                        )
-                    },
-                    direction = sorting.direction,
-                    onDirectionChange = { Settings.shared.setLibrarySorting(sortingFilter, sorting.copy(direction = it)) },
-                    modifier = Modifier.weight(1f, fill = false),
-                    directionEnabled = sortType != LibrarySortType.MANUAL,
-                )
-                FilledTonalIconButton(
-                    onClick = onSearchToggle,
-                    modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                },
-                            contentColor =
-                                if (isSearchOpen) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                },
-                        ),
-                    shapes = IconButtonDefaults.shapes(),
+            Box {
+                Row(
+                    modifier =
+                        Modifier
+                            .clickable { sortMenuExpanded = true }
+                            .padding(vertical = 6.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
-                        if (isSearchOpen) MetrolistIcons.Default.Close else MetrolistIcons.Default.Search,
-                        contentDescription = text.search,
+                        imageVector =
+                            if (sorting.direction == SortDirection.ASCENDING) {
+                                MetrolistIcons.Outlined.KeyboardArrowUp
+                            } else {
+                                MetrolistIcons.Outlined.KeyboardArrowDown
+                            },
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = text.sortLabels.getValue(sortType),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            if (isDesktop && isGridView) {
-                Box(Modifier.trackPressPosition { gridSizeMenuOffset = it.round() }) {
-                    FilledTonalIconButton(
-                        onClick = { gridSizeExpanded = true },
-                        modifier = Modifier.size(40.dp).tvFocusHighlight(CircleShape).menuAnchorSemantics(gridSizeExpanded),
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(MetrolistIcons.Outlined.Tune, contentDescription = stringResource(Res.string.display_density))
-                    }
-                    ExpressiveSelectionMenu(
-                        expanded = gridSizeExpanded,
-                        onDismissRequest = { gridSizeExpanded = false },
-                        anchorOffset = gridSizeMenuOffset,
-                        options = LibraryGridColumnsRange.toList(),
-                        selectedOption = Settings.shared.libraryGridColumns,
-                        optionLabel = { it.toString() },
-                        onOptionSelected = { Settings.shared.libraryGridColumns = it },
-                    )
-                }
-            }
-            ButtonGroup(
-                overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                listOf(false, true).forEachIndexed { index, grid ->
-                    val icon = if (grid) MetrolistIcons.Default.GridView else MetrolistIcons.AutoMirrored.Outlined.List
-                    val label = if (grid) text.grid else text.list
-                    customItem(
-                        buttonGroupContent = {
-                            val interactionSource = remember { MutableInteractionSource() }
-                            val shapes = if (index == 0) staticConnectedLeadingButtonShapes() else staticConnectedTrailingButtonShapes()
-                            ToggleButton(
-                                checked = isGridView == grid,
-                                interactionSource = interactionSource,
-                                onCheckedChange = { onGridViewChange(grid) },
-                                modifier = Modifier.size(40.dp).animateWidth(interactionSource, 12.dp).tvFocusHighlight(shapes.shape),
-                                shapes = shapes,
-                                contentPadding = PaddingValues(0.dp),
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
+                DropdownMenu(
+                    expanded = sortMenuExpanded,
+                    onDismissRequest = { sortMenuExpanded = false },
+                    containerColor = Color(0xFF282828),
+                ) {
+                    sortOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = text.sortLabels.getValue(option),
+                                    color = if (option == sortType) Color(0xFF1DB954) else Color.White,
+                                )
+                            },
+                            onClick = {
+                                sortMenuExpanded = false
+                                if (option == sortType && sortType != LibrarySortType.MANUAL) {
+                                    val nextDir =
+                                        if (sorting.direction == SortDirection.ASCENDING) {
+                                            SortDirection.DESCENDING
+                                        } else {
+                                            SortDirection.ASCENDING
+                                        }
+                                    Settings.shared.setLibrarySorting(sortingFilter, sorting.copy(direction = nextDir))
+                                } else {
+                                    Settings.shared.setLibrarySorting(
+                                        sortingFilter,
+                                        LibrarySorting(LibraryContentSort.valueOf(option.name), option.defaultDirection),
+                                    )
                                 }
-                            }
-                        },
-                        menuContent = {
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(icon, contentDescription = null) },
-                                text = { Text(label) },
-                                onClick = { onGridViewChange(grid) },
+                            },
+                        )
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isDesktop && isGridView) {
+                    Box(Modifier.trackPressPosition { gridSizeMenuOffset = it.round() }) {
+                        IconButton(
+                            onClick = { gridSizeExpanded = true },
+                            modifier = Modifier.size(36.dp).menuAnchorSemantics(gridSizeExpanded),
+                        ) {
+                            Icon(
+                                MetrolistIcons.Outlined.Tune,
+                                contentDescription = stringResource(Res.string.display_density),
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
                             )
-                        },
+                        }
+                        ExpressiveSelectionMenu(
+                            expanded = gridSizeExpanded,
+                            onDismissRequest = { gridSizeExpanded = false },
+                            anchorOffset = gridSizeMenuOffset,
+                            options = LibraryGridColumnsRange.toList(),
+                            selectedOption = Settings.shared.libraryGridColumns,
+                            optionLabel = { it.toString() },
+                            onOptionSelected = { Settings.shared.libraryGridColumns = it },
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { onGridViewChange(!isGridView) },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isGridView) MetrolistIcons.AutoMirrored.Outlined.List else MetrolistIcons.Outlined.GridView,
+                        contentDescription = if (isGridView) text.list else text.grid,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

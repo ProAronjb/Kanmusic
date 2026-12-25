@@ -1294,7 +1294,7 @@ internal class IosPlaybackController(
                         resolveIosAudioResource(
                             playbackAudioQuality(),
                             refresh = true,
-                            forceAac = audioRecovery.forceAac(song.id),
+                            forceAac = !iosOpusRemuxSupported || audioRecovery.forceAac(song.id),
                             allowOpusRemux = iosOpusRemuxSupported,
                         ) { quality, _, allowHls ->
                             resolver.resolveRemote(
@@ -3488,7 +3488,7 @@ internal class IosPlaybackController(
         return resolveIosAudioResource(
             quality,
             refresh = refresh,
-            forceAac = audioRecovery.forceAac(song.id),
+            forceAac = !iosOpusRemuxSupported || audioRecovery.forceAac(song.id),
             allowOpusRemux = iosOpusRemuxSupported,
         ) { requestedQuality, isRefresh, allowHls ->
             val hints =
