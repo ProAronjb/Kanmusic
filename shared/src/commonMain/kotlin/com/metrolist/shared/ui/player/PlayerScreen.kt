@@ -2247,6 +2247,7 @@ fun PlayerScreen(
                                 }
                             }
                             val portraitViewportHeight = (maxHeight - 28.dp).coerceAtLeast(MinPortraitPlayerHeight)
+                            val portraitHorizontalPadding = if (compactLyrics) 10.dp else 24.dp
                             Column(
                                 modifier =
                                     Modifier
@@ -2254,8 +2255,7 @@ fun PlayerScreen(
                                         .windowInsetsPadding(WindowInsets.safeDrawing)
                                         .windowInsetsPadding(
                                             WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom),
-                                        ).padding(horizontal = if (compactLyrics) 10.dp else 24.dp)
-                                        .padding(top = 4.dp)
+                                        ).padding(top = 4.dp)
                                         .nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection)
                                         .verticalScroll(portraitScroll),
                             ) {
@@ -2298,7 +2298,7 @@ fun PlayerScreen(
                                                 Box(
                                                     modifier =
                                                         Modifier
-                                                            .requiredWidth(maxWidth)
+                                                            .fillMaxWidth()
                                                             .zIndex(25f)
                                                             .padding(
                                                                 bottom = if (compactPortraitHeight) 0.dp else 8.dp,
@@ -2623,7 +2623,7 @@ fun PlayerScreen(
                                             }
 
                                             Column(
-                                                modifier = Modifier.weight(1f),
+                                                modifier = Modifier.weight(1f).padding(horizontal = portraitHorizontalPadding),
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement =
                                                     if (usesFullscreenThumbnail) {
@@ -2884,7 +2884,7 @@ fun PlayerScreen(
                                 Row(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = portraitHorizontalPadding),
                                 ) {
                                     Row(
                                         modifier = Modifier.weight(1f),
@@ -3142,7 +3142,7 @@ fun PlayerScreen(
                                     enter = lyricsControlsEnter,
                                     exit = lyricsControlsExit,
                                 ) {
-                                    Column {
+                                    Column(modifier = Modifier.padding(horizontal = portraitHorizontalPadding)) {
                                         Spacer(modifier = Modifier.height(12.dp))
                                         PlayerProgressSlider(
                                             viewModel = viewModel,
@@ -3164,7 +3164,7 @@ fun PlayerScreen(
                                     enter = lyricsControlsEnter,
                                     exit = lyricsControlsExit,
                                 ) {
-                                    Column {
+                                    Column(modifier = Modifier.padding(horizontal = portraitHorizontalPadding)) {
                                         if (!isListenTogetherGuest) {
                                             Spacer(modifier = Modifier.height(8.dp))
 
@@ -3312,7 +3312,7 @@ fun PlayerScreen(
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
                                         color = cardAccent,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = portraitHorizontalPadding),
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(16.dp),
@@ -3397,7 +3397,7 @@ fun PlayerScreen(
                                             onClick = { primaryArtistId?.let(onNavigateToArtist) },
                                             shape = RoundedCornerShape(16.dp),
                                             color = Color(0xFF242424),
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = portraitHorizontalPadding),
                                         ) {
                                             Column {
                                                 if (!artistPhoto.isNullOrBlank()) {
