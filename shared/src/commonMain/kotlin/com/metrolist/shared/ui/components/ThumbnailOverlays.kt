@@ -89,55 +89,7 @@ private const val ARTWORK_SHAPE_SYMMETRY_DEGREES = 40f
 internal fun rememberArtworkShapeRotation(
     spinning: Boolean,
     motionEnabled: Boolean,
-): State<Float> {
-    var hasAnimated by remember { mutableStateOf(spinning && motionEnabled) }
-    if (spinning && motionEnabled) hasAnimated = true
-    if (!hasAnimated) return ZeroFloatState
-    val angle = remember { Animatable(0f) }
-    val motionScheme = MaterialTheme.motionScheme
-    val visualWork = LocalVisualWorkActive.current
-    val frameInterval = maxOf(50.milliseconds, LocalDecorativeAnimationInterval.current)
-    // Steps no longer wait on the frame clock, which was what paused them on Android once stopped.
-    val started =
-        LocalLifecycleOwner.current.lifecycle
-            .currentStateAsState()
-            .value
-            .isAtLeast(Lifecycle.State.STARTED)
-    val uncovered = started && LocalRootContentActive.current && !LocalContentObscured.current
-    LaunchedEffect(spinning, motionEnabled, motionScheme, visualWork, frameInterval, uncovered) {
-        if (!motionEnabled) {
-            angle.snapTo(0f)
-            return@LaunchedEffect
-        }
-        if (!spinning) {
-            val target = ceil(angle.value / ARTWORK_SHAPE_SYMMETRY_DEGREES) * ARTWORK_SHAPE_SYMMETRY_DEGREES
-            if (target != angle.value) {
-                angle.animateTo(
-                    targetValue = target,
-                    animationSpec = motionScheme.defaultSpatialSpec(),
-                )
-            }
-            return@LaunchedEffect
-        }
-        visualWork.collectLatest { visible ->
-            if (!visible || !uncovered) return@collectLatest
-            // Stepped on the shared playback clock: a display-rate spin repaints the whole queue
-            // list, including its shader blur, on every frame.
-            val origin =
-                playbackAnimationOrigin.elapsedNow().inWholeMilliseconds -
-                    (angle.value % 360f / 360f * CURRENT_SONG_ARTWORK_ROTATION_CYCLE_MILLIS).toLong()
-            var frameMillis = 0L
-            while (true) {
-                withPlaybackAnimationFrame(frameInterval) { frameMillis = it }
-                angle.snapTo(
-                    (frameMillis - origin).mod(CURRENT_SONG_ARTWORK_ROTATION_CYCLE_MILLIS) * 360f /
-                        CURRENT_SONG_ARTWORK_ROTATION_CYCLE_MILLIS,
-                )
-            }
-        }
-    }
-    return angle.asState()
-}
+): State<Float> = ZeroFloatState
 
 @Composable
 fun rememberCurrentSongArtworkRotation(

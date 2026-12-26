@@ -42,6 +42,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -2095,29 +2096,56 @@ fun PlayerScreen(
                                         .windowInsetsPadding(WindowInsets.safeDrawing)
                                         .padding(horizontal = 20.dp),
                             ) {
-                                // Always-visible Spotify lyrics top bar (no flag/report icon).
+                                // Always-visible Spotify lyrics top bar (48.dp close target + drag down to close, no flag icon).
+                                var lyricsHeaderDrag by remember { mutableFloatStateOf(0f) }
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp, bottom = 10.dp)
+                                            .pointerInput(Unit) {
+                                                detectVerticalDragGestures(
+                                                    onDragStart = { lyricsHeaderDrag = 0f },
+                                                    onDragCancel = { lyricsHeaderDrag = 0f },
+                                                    onDragEnd = {
+                                                        if (lyricsHeaderDrag > 110f) {
+                                                            viewModel.setLyricsVisible(false)
+                                                        }
+                                                        lyricsHeaderDrag = 0f
+                                                    },
+                                                    onVerticalDrag = { _, dragAmount ->
+                                                        if (dragAmount > 0f) lyricsHeaderDrag += dragAmount
+                                                    },
+                                                )
+                                            },
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(
                                         modifier =
                                             Modifier
-                                                .size(36.dp)
+                                                .size(48.dp)
                                                 .clip(CircleShape)
-                                                .background(Color(0x40000000))
                                                 .clickable { viewModel.setLyricsVisible(false) },
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Icon(
-                                            imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
-                                            contentDescription = stringResource(Res.string.collapse),
-                                            tint = Color.White,
-                                            modifier = Modifier.size(24.dp),
-                                        )
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0x40000000)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
+                                                contentDescription = stringResource(Res.string.collapse),
+                                                tint = Color.White,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
                                     }
                                     Column(
-                                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         Text(
@@ -2139,7 +2167,7 @@ fun PlayerScreen(
                                             )
                                         }
                                     }
-                                    Spacer(Modifier.size(36.dp))
+                                    Spacer(Modifier.size(48.dp))
                                 }
 
                                 Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
@@ -2547,7 +2575,7 @@ fun PlayerScreen(
                                                                 hapticManager.perform(HapticEvent.PRESS)
                                                                 onTopCollapse()
                                                             },
-                                                            modifier = Modifier.align(Alignment.CenterStart).size(40.dp),
+                                                            modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
                                                         ) {
                                                             Icon(
                                                                 imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
@@ -3510,8 +3538,8 @@ fun PlayerScreen(
                                         Surface(
                                             modifier =
                                                 Modifier.fillMaxSize().blockInput(!queueSheetState.acceptsInput),
-                                            shape = TopRoundedSurfaceShape(QueueSheetCornerRadius),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            shape = TopRoundedSurfaceShape(16.dp),
+                                            color = Color(0xFF181818),
                                         ) {
                                             Column(modifier = Modifier.fillMaxSize().sheetBackContent()) {
                                                 QueueSheetDragHandle(

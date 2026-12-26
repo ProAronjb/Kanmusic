@@ -401,26 +401,18 @@ fun SongListItem(
         }
 
         if (hasArtwork) {
-            val hasRotation = isCurrent || artworkRotation != 0f
             Box(
                 modifier =
                     Modifier
                         .squareArtworkSlot(if (numberedArtwork) 36.dp else 48.dp, if (isCurrent) 1f else song.previewAspectRatio)
-                        .then(if (hasRotation) Modifier.turn { artworkRotation } else Modifier)
-                        .clip(artworkShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xFF282828)),
                 contentAlignment = Alignment.Center,
             ) {
-                val imageModifier =
-                    if (hasRotation) {
-                        Modifier.fillMaxSize().graphicsLayer { rotationZ = -artworkRotation }
-                    } else {
-                        Modifier.fillMaxSize()
-                    }
                 AsyncImage(
                     url = song.previewThumbnailUrl,
                     contentDescription = null,
-                    modifier = imageModifier,
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -428,13 +420,22 @@ fun SongListItem(
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            ListItemTitle(
-                text = effectiveSong.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                color = contentColor,
-                maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (isCurrent) {
+                    PlayingBarsIndicator(isPlaying = isPlaying)
+                }
+                ListItemTitle(
+                    text = effectiveSong.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                    color = contentColor,
+                    maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ItemStatusBadges(effectiveSong, isDownloaded)
@@ -486,7 +487,7 @@ fun SongListItem(
                 Icon(
                     MetrolistIcons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.more_options),
-                    tint = if (isCurrent) contentColor else LocalContentColor.current,
+                    tint = Color(0xFFB3B3B3),
                 )
             }
         }
