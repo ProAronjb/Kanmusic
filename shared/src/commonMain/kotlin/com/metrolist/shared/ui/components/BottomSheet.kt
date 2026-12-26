@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -253,6 +255,27 @@ fun BottomSheet(
         }
     }
 
+    val fingerUpSafetyNetModifier =
+        if (isExpandable) {
+            Modifier.pointerInput(state) {
+                awaitPointerEventScope {
+                    var hadPressedPointer = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        val anyPressed = event.changes.any { it.pressed }
+                        if (anyPressed) {
+                            hadPressedPointer = true
+                        } else if (hadPressedPointer) {
+                            hadPressedPointer = false
+                            state.onAllPointersReleased(currentPrepareDismissal)
+                        }
+                    }
+                }
+            }
+        } else {
+            Modifier
+        }
+
     val dragGestureModifier =
         if (isExpandable) {
             Modifier.pointerInput(state) {
@@ -382,20 +405,22 @@ fun BottomSheet(
                     if (style?.border != null && bounds != null && progress < 1f) {
                         drawOutline(outline, style.border.brush, alpha = 1f - progress, style = Stroke(style.border.width.toPx() * 2f))
                     }
-                }.then(if (state.isCollapsed && !isDraggableWhenCollapsed) Modifier else dragGestureModifier),
+                }.then(fingerUpSafetyNetModifier)
+                .then(if (state.isCollapsed && !isDraggableWhenCollapsed) Modifier else dragGestureModifier),
     ) {
         if (!predictiveBack) {
             NavigationBackHandler(enabled = backHandlerEnabled && handlesBack, onBack = state::collapseSoft)
         }
 
-        if (!state.isDismissed && (preserveContentWhenCollapsed || (isOpening && !state.isCollapsed))) {
+        if (!state.isDismissed && (preserveContentWhenCollapsed || state.isGestureActive || (isOpening && !state.isCollapsed))) {
             Box(
                 modifier =
                     Modifier
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
-                                if (!state.isCollapsed && !state.isDismissed && expandedAlpha(state.progress) > 0f) {
+                                // Keep expanded content placed while a drag/nested-scroll is active so child touch streams are never cancelled mid-drag.
+                                if (state.isGestureActive || (!state.isCollapsed && !state.isDismissed && expandedAlpha(state.progress) > 0f)) {
                                     placeable.placeRelative(0, 0)
                                 }
                             }
@@ -498,9 +523,31 @@ class BottomSheetState(
     private var intermediateHeight by mutableStateOf<Dp?>(null)
     private var animationJob: Job? = null
     private var snapJob: Job? = null
-    private var pendingDragValue: Dp? = null
+    private var pendingDragValue by mutableStateOf<Dp?>(null)
     private var nestedScrollTopReached = false
-    private var nestedScrollDidDrag = false
+    private var nestedScrollDidDrag by mutableStateOf(false)
+
+    internal val isGestureActive: Boolean
+        get() = isDragging || nestedScrollDidDrag || pendingDragValue != null
+
+    internal fun onAllPointersReleased(prepareDismissal: (() -> (() -> Unit)?)?) {
+        coroutineScope.launch {
+            withFrameNanos { }
+            val stuck =
+                intermediateHeight == null &&
+                    !isAtExpandedBound &&
+                    !isAtCollapsedBound &&
+                    !isDismissed &&
+                    animationJob?.isActive != true
+            isDragging = false
+            nestedScrollDidDrag = false
+            if (stuck) {
+                nestedScrollTopReached = false
+                val onDismiss = if (value < collapsedBound) prepareDismissal?.invoke() else null
+                performFling(0f, onDismiss)
+            }
+        }
+    }
 
     internal fun resetGestureState() {
         isDragging = false
@@ -839,18 +886,21 @@ class BottomSheetState(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                if (consumed.y == 0f && available.y > 0f) {
                     nestedScrollTopReached = true
-                }
-
-                return if (nestedScrollTopReached && available.y != 0f && source == NestedScrollSource.UserInput) {
                     isDragging = true
                     nestedScrollDidDrag = true
                     dispatchRawDelta(available.y)
-                    available
-                } else {
-                    Offset.Zero
+                    return available
                 }
+                if (nestedScrollTopReached && available.y != 0f) {
+                    isDragging = true
+                    nestedScrollDidDrag = true
+                    dispatchRawDelta(available.y)
+                    return available
+                }
+                return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
