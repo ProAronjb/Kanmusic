@@ -59,7 +59,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -817,9 +817,10 @@ private fun LandscapePlayerModeSwitcher(
                 ),
         ) {
             if (isResolving && isVideoActive && LocalPlayerContentActive.current) {
-                LoadingIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 2.5.dp,
                 )
             } else {
                 Icon(
@@ -843,9 +844,10 @@ private fun LandscapePlayerModeSwitcher(
                 ),
         ) {
             if (isResolving && !isVideoActive && LocalPlayerContentActive.current) {
-                LoadingIndicator(
+                CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 2.5.dp,
                 )
             } else {
                 Icon(

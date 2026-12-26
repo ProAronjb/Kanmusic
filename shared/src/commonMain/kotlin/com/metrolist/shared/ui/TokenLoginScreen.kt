@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -615,7 +615,7 @@ fun TokenLoginScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (isSaving) LoadingIndicator(Modifier.size(24.dp))
+                                if (isSaving) CircularProgressIndicator(Modifier.size(22.dp), color = Color(0xFF1DB954), strokeWidth = 2.5.dp)
                                 Text(
                                     stringResource(if (isSaving) Res.string.token_login_saving else Res.string.save_changes),
                                     style = MaterialTheme.typography.titleMedium,

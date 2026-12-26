@@ -25,7 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -234,7 +234,7 @@ private fun SetupButton(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         if (loading) {
-            LoadingIndicator(Modifier.size(24.dp), color = LocalContentColor.current)
+            CircularProgressIndicator(Modifier.size(24.dp), color = LocalContentColor.current, strokeWidth = 2.5.dp)
             Spacer(Modifier.width(12.dp))
         }
         Text(

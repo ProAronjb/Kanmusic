@@ -64,7 +64,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -1321,7 +1321,7 @@ private fun JoinStatusText(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (joinRequestPending) {
-                LoadingIndicator(modifier = Modifier.size(18.dp))
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.5.dp)
                 Spacer(modifier = Modifier.width(8.dp))
             }
             Text(

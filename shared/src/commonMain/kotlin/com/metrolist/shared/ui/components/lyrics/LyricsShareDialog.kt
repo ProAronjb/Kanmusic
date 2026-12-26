@@ -31,7 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -410,7 +410,7 @@ fun LyricsShareDialog(
                     LazyListScrollbar(scrollState, Modifier.align(Alignment.CenterEnd))
                 }
                 if (failed) Text(stringResource(Res.string.lyrics_share_failed), color = MaterialTheme.colorScheme.error)
-                if (busy) LoadingIndicator(Modifier.size(24.dp))
+                if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Color(0xFF1DB954), strokeWidth = 2.5.dp)
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),

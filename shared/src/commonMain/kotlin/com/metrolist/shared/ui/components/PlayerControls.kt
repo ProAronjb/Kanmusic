@@ -38,7 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -508,12 +508,13 @@ fun PlayerPrimaryControls(
                         ),
             ) {
                 if (isLoading && showLoadingIndicator) {
-                    LoadingIndicator(
+                    CircularProgressIndicator(
                         modifier =
                             Modifier.size(if (isCompact) iconSize else iconSize + 4.dp).semantics {
                                 contentDescription = loadingText
                             },
                         color = LocalContentColor.current,
+                        strokeWidth = 2.5.dp,
                     )
                 } else if (showLabels) {
                     PlayPauseLabel(

@@ -13,7 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,21 +68,17 @@ private fun ImportProgressLine(
     val width = with(LocalDensity.current) { 4.dp.toPx() }
     val stroke = Stroke(width = width, cap = StrokeCap.Round)
     if (progress == null) {
-        LinearWavyProgressIndicator(
-            modifier = modifier.height(8.dp),
+        LinearProgressIndicator(
+            modifier = modifier.height(4.dp),
             color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            stroke = stroke,
-            trackStroke = stroke,
+            trackColor = Color(0xFF282828),
         )
     } else {
-        LinearWavyProgressIndicator(
+        LinearProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
-            modifier = modifier.height(8.dp),
+            modifier = modifier.height(4.dp),
             color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            stroke = stroke,
-            trackStroke = stroke,
+            trackColor = Color(0xFF282828),
         )
     }
 }

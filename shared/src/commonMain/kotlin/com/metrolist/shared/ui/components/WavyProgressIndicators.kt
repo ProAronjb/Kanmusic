@@ -7,11 +7,8 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicatorDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,45 +21,46 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.loading
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.material3.ContainedLoadingIndicator as MaterialContainedLoadingIndicator
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ContainedLoadingIndicator(
     modifier: Modifier = Modifier,
-    containerColor: Color = LoadingIndicatorDefaults.containedContainerColor,
-    indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
+    containerColor: Color = Color.Transparent,
+    indicatorColor: Color = Color(0xFF1DB954),
     label: String = stringResource(Res.string.loading),
 ) {
-    MaterialContainedLoadingIndicator(
+    CircularProgressIndicator(
         modifier =
-            modifier.semantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
-        containerColor = containerColor,
-        indicatorColor = indicatorColor,
+            modifier
+                .size(26.dp)
+                .semantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                },
+        color = indicatorColor,
+        strokeWidth = 2.5.dp,
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ContainedLoadingIndicator(
     progress: () -> Float,
     modifier: Modifier = Modifier,
-    containerColor: Color = LoadingIndicatorDefaults.containedContainerColor,
-    indicatorColor: Color = LoadingIndicatorDefaults.containedIndicatorColor,
+    containerColor: Color = Color.Transparent,
+    indicatorColor: Color = Color(0xFF1DB954),
     label: String = stringResource(Res.string.loading),
 ) {
-    MaterialContainedLoadingIndicator(
+    CircularProgressIndicator(
         progress = progress,
         modifier =
-            modifier.semantics {
-                contentDescription = label
-                liveRegion = LiveRegionMode.Polite
-            },
-        containerColor = containerColor,
-        indicatorColor = indicatorColor,
+            modifier
+                .size(26.dp)
+                .semantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                },
+        color = indicatorColor,
+        strokeWidth = 2.5.dp,
     )
 }
 
@@ -79,20 +77,19 @@ fun LoadingScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WavyCircularProgressIndicator(
     progress: () -> Float,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    color: Color = Color(0xFF1DB954),
+    trackColor: Color = Color(0xFF282828),
     animate: Boolean = true,
 ) {
-    CircularWavyProgressIndicator(
+    CircularProgressIndicator(
         progress = progress,
         modifier = modifier,
         color = color,
         trackColor = trackColor,
-        waveSpeed = if (animate) WavyProgressIndicatorDefaults.CircularWavelength else 0.dp,
+        strokeWidth = 2.5.dp,
     )
 }

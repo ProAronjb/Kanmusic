@@ -61,8 +61,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -994,7 +994,7 @@ private fun WrappedSoundtrackButton(
         modifier = Modifier.semantics { contentDescription = label },
     ) {
         if (soundtrack.enabled && soundtrack.loading) {
-            LoadingIndicator(Modifier.size(28.dp), color = background)
+            CircularProgressIndicator(Modifier.size(28.dp), color = background, strokeWidth = 2.5.dp)
         } else {
             Icon(
                 if (soundtrack.enabled) MetrolistIcons.AutoMirrored.Filled.VolumeUp else MetrolistIcons.AutoMirrored.Filled.VolumeOff,
@@ -1238,14 +1238,12 @@ private fun WrappedTime(
     WrappedPills(listOf(statisticsDuration(state.totalTimeMs)), palette, visible, motionEnabled)
     val coverage = (measuredPlays.toFloat() / state.totalPlays.coerceAtLeast(1)).coerceIn(0f, 1f)
     val fill = rememberWrappedReveal(visible, motionEnabled, 500, Spring.StiffnessVeryLow, 0.9f)
-    val stroke = Stroke(with(LocalDensity.current) { 8.dp.toPx() }, cap = StrokeCap.Round)
-    LinearWavyProgressIndicator(
+    LinearProgressIndicator(
         progress = { coverage * fill.value.coerceIn(0f, 1f) },
-        modifier = Modifier.fillMaxWidth().height(20.dp),
+        modifier = Modifier.fillMaxWidth().height(8.dp),
         color = palette.ink,
         trackColor = palette.ink.copy(alpha = 0.2f),
-        stroke = stroke,
-        trackStroke = stroke,
+        strokeCap = StrokeCap.Round,
     )
     Text(
         stringResource(

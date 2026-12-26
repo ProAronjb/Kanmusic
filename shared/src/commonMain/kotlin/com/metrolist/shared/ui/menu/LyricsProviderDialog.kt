@@ -20,7 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -165,7 +165,7 @@ fun LyricsProviderDialog(
                     val searched = groups.count { !it.loading }
                     if (visibleGroups.isNotEmpty() && searched < groups.size) {
                         val loadingLabel = stringResource(Res.string.lyrics_providers_loading)
-                        LinearWavyProgressIndicator(
+                        LinearProgressIndicator(
                             progress = { searched.toFloat() / groups.size },
                             modifier =
                                 Modifier

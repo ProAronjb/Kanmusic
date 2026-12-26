@@ -282,7 +282,7 @@ fun BottomSheet(
                             }
                     } finally {
                         state.isDragging = false
-                        if (!completed) state.resumeAnimation()
+                        if (!completed) state.performFling(0f, onDismiss)
                     }
                     if (completed) {
                         val velocity = -velocityTracker.calculateVelocity().y
@@ -304,9 +304,9 @@ fun BottomSheet(
                     compositingStrategy = fadeStrategy
                     alpha =
                         if (morphCollapsedContainer) {
-                            state.progress.coerceIn(0f, 1f)
+                            1f
                         } else {
-                            (1.4f * (state.progress.coerceAtLeast(0.1f) - 0.1f).pow(0.5f)).coerceIn(0f, 1f)
+                            state.progress.coerceIn(0f, 1f)
                         }
                 }.fillMaxSize(),
         content = background,
@@ -478,10 +478,14 @@ class BottomSheetState(
 
     private var onDismissComplete: (() -> Unit)? = null
     internal var isDragging by mutableStateOf(false)
+    private var intermediateHeight by mutableStateOf<Dp?>(null)
 
     val isSettledExpanded by derivedStateOf { value == expandedBound && !isDragging && !animatable.isRunning }
 
-    internal val acceptsInput by derivedStateOf { bottomSheetAcceptsInput(targetAnchor, isSettledExpanded, isDragging) }
+    internal val acceptsInput by derivedStateOf {
+        val settledAtDetent = intermediateHeight?.let { value == it && !animatable.isRunning } == true
+        bottomSheetAcceptsInput(targetAnchor, isSettledExpanded || settledAtDetent, isDragging)
+    }
 
     private fun completeDismissal() {
         val callback = onDismissComplete
@@ -499,7 +503,7 @@ class BottomSheetState(
         this.targetAnchor = targetAnchor
         val target =
             when (targetAnchor) {
-                EXPANDED_ANCHOR -> expanded
+                EXPANDED_ANCHOR -> intermediateHeight?.coerceIn(collapsed, expanded) ?: expanded
                 COLLAPSED_ANCHOR -> collapsed
                 DISMISSED_ANCHOR -> dismissed
                 else -> error("Unknown BottomSheet anchor")
@@ -577,6 +581,7 @@ class BottomSheetState(
 
     fun collapse(animationSpec: AnimationSpec<Dp>): Job {
         onDismissComplete = null
+        intermediateHeight = null
         changeAnchor(COLLAPSED_ANCHOR)
         return coroutineScope.launch {
             animatable.animateTo(collapsedBound, animationSpec)
@@ -585,6 +590,7 @@ class BottomSheetState(
 
     fun expand(animationSpec: AnimationSpec<Dp>) {
         onDismissComplete = null
+        intermediateHeight = null
         changeAnchor(EXPANDED_ANCHOR)
         coroutineScope.launch {
             animatable.upperBound?.let { animatable.animateTo(it, animationSpec) }
@@ -607,12 +613,23 @@ class BottomSheetState(
         expand(spatialSpec)
     }
 
+    fun animateToHeight(height: Dp) {
+        onDismissComplete = null
+        val target = height.coerceIn(collapsedBound, expandedBound)
+        intermediateHeight = target.takeIf { it > collapsedBound && it < expandedBound }
+        changeAnchor(if (target <= collapsedBound) COLLAPSED_ANCHOR else EXPANDED_ANCHOR)
+        coroutineScope.launch {
+            animatable.animateTo(target, spatialSpec)
+        }
+    }
+
     fun dismiss(onComplete: (() -> Unit)? = null) {
         if (!isDismissible) {
             collapseSoft()
             return
         }
         onDismissComplete = onComplete
+        intermediateHeight = null
         changeAnchor(DISMISSED_ANCHOR)
         coroutineScope.launch {
             animatable.lowerBound?.let {

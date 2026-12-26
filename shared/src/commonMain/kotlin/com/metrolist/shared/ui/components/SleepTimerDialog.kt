@@ -61,8 +61,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -174,18 +178,52 @@ fun SleepTimerDialog(
                             if (quickStop == null) 1f else 0.38f,
                             MaterialTheme.motionScheme.fastEffectsSpec(),
                         )
+                        val haptic = LocalHapticFeedback.current
+                        var lastHour by remember { mutableIntStateOf(hours.selectedOption) }
+                        var lastMinute by remember { mutableIntStateOf(minutes.selectedOption) }
+                        LaunchedEffect(hours) {
+                            snapshotFlow { hours.selectedOption }.collect { idx ->
+                                if (idx != lastHour) {
+                                    lastHour = idx
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            }
+                        }
+                        LaunchedEffect(minutes) {
+                            snapshotFlow { minutes.selectedOption }.collect { idx ->
+                                if (idx != lastMinute) {
+                                    lastMinute = idx
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = wheelAlpha },
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            DurationField(hours, stringResource(Res.string.sleep_timer_hour), Modifier.weight(1f))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(text = "Hours", fontSize = 12.sp, color = Color(0xFFB3B3B3))
+                                DurationField(hours, stringResource(Res.string.sleep_timer_hour), Modifier.fillMaxWidth())
+                            }
                             Text(
                                 stringResource(Res.string.sleep_timer_separator),
                                 style = MaterialTheme.typography.displayMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(top = 18.dp),
                             )
-                            DurationField(minutes, stringResource(Res.string.sleep_timer_minute), Modifier.weight(1f))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(text = "Minutes", fontSize = 12.sp, color = Color(0xFFB3B3B3))
+                                DurationField(minutes, stringResource(Res.string.sleep_timer_minute), Modifier.fillMaxWidth())
+                            }
                         }
                         if (allowEndOfSong) {
                             Row(

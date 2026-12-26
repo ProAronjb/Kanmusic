@@ -42,7 +42,6 @@ import com.metrolist.shared.generated.resources.monthly_audience_short
 import com.metrolist.shared.generated.resources.move_down
 import com.metrolist.shared.generated.resources.move_up
 import com.metrolist.shared.generated.resources.percent_symbol
-import com.metrolist.shared.generated.resources.pin_to_speed_dial
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.play_next
 import com.metrolist.shared.generated.resources.play_oldest_first
@@ -65,7 +64,6 @@ import com.metrolist.shared.generated.resources.subscribe
 import com.metrolist.shared.generated.resources.subscribers
 import com.metrolist.shared.generated.resources.unblock
 import com.metrolist.shared.generated.resources.unlike
-import com.metrolist.shared.generated.resources.unpin_from_speed_dial
 import com.metrolist.shared.generated.resources.unsubscribe
 import com.metrolist.shared.generated.resources.view_artist
 import com.metrolist.shared.generated.resources.view_artists
@@ -844,18 +842,7 @@ internal fun pinAction(
     isPinned: Boolean,
     onDismiss: () -> Unit,
     onTogglePin: (() -> Unit)?,
-): PlayerMenuAction? {
-    val unpinLabel = stringResource(Res.string.unpin_from_speed_dial)
-    val pinLabel = stringResource(Res.string.pin_to_speed_dial)
-    return onTogglePin?.let {
-        action(
-            if (isPinned) MetrolistIcons.Outlined.KeepOff else MetrolistIcons.Filled.PushPin,
-            if (isPinned) unpinLabel else pinLabel,
-            onDismiss,
-            it,
-        )
-    }
-}
+): PlayerMenuAction? = null
 
 @Composable
 private fun pinMoveActions(

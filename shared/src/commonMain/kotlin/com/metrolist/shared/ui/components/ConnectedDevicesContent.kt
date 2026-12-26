@@ -23,7 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -344,7 +344,7 @@ private fun ConnectedDeviceRow(
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (connecting) LoadingIndicator(Modifier.size(20.dp))
+            if (connecting) CircularProgressIndicator(Modifier.size(20.dp), color = Color(0xFF1DB954), strokeWidth = 2.5.dp)
             if (connected) {
                 IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
                     Icon(MetrolistIcons.Outlined.Close, stringResource(Res.string.disconnect_cast))

@@ -38,14 +38,9 @@ fun segmentedGroupShape(
     isFirst: Boolean,
     isLast: Boolean,
     pressed: Boolean,
-    outer: Dp = 20.dp,
-    inner: Dp = 5.dp,
-): Shape {
-    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-    val top by animateDpAsState(if (isFirst || pressed) outer else inner, spec, label = "segmentTop")
-    val bottom by animateDpAsState(if (isLast || pressed) outer else inner, spec, label = "segmentBottom")
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
+    outer: Dp = 12.dp,
+    inner: Dp = 12.dp,
+): Shape = RoundedCornerShape(12.dp)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val artistArtworkPolygons =

@@ -15,7 +15,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
@@ -208,7 +208,7 @@ internal fun MobilePlaylistActions(
                             ),
                         )
                     }
-                    if (workflow.busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                    if (workflow.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (workflow.failed) {
                         Text(stringResource(Res.string.playlist_update_failed), color = MaterialTheme.colorScheme.error)
                     }

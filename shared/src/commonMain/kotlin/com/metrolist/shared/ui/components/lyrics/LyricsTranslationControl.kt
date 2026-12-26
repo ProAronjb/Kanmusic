@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -99,7 +99,7 @@ fun LyricsTranslationIcon(
     Crossfade(isTranslating, modifier, label = "lyricsTranslationIcon") { translating ->
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             if (translating) {
-                LoadingIndicator(Modifier.size(size))
+                CircularProgressIndicator(Modifier.size(size), color = tint, strokeWidth = 2.5.dp)
             } else {
                 Icon(MetrolistIcons.Outlined.Translate, contentDescription = null, tint = tint, modifier = Modifier.size(size))
             }

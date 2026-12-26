@@ -91,7 +91,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1500,7 +1499,7 @@ fun PlayerScreen(
                 if (!useLandscapeLayout && uiState.isLyricsExpanded) {
                     viewModel.setLyricsVisible(false)
                 }
-                queueSheetState.expandSoft()
+                queueSheetState.animateToHeight(maxHeight * 0.58f)
             }
 
             LaunchedEffect(useLandscapeLayout, queueSheetState.isSettledExpanded) {
@@ -2243,6 +2242,9 @@ fun PlayerScreen(
                             }
                         } else {
                             val portraitScroll = rememberScrollState()
+                            LaunchedEffect(bottomSheetState.isCollapsed) {
+                                if (bottomSheetState.isCollapsed) portraitScroll.scrollTo(0)
+                            }
                             val portraitViewportHeight = (maxHeight - 28.dp).coerceAtLeast(MinPortraitPlayerHeight)
                             Column(
                                 modifier =
@@ -2409,9 +2411,10 @@ fun PlayerScreen(
                                                                                 .playerControlBlend(),
                                                                     ) {
                                                                         if (isResolvingToSong && LocalPlayerContentActive.current) {
-                                                                            LoadingIndicator(
+                                                                            CircularProgressIndicator(
                                                                                 modifier = Modifier.size(18.dp),
                                                                                 color = MaterialTheme.colorScheme.primary,
+                                                                                strokeWidth = 2.5.dp,
                                                                             )
                                                                         } else {
                                                                             Icon(
@@ -2432,9 +2435,10 @@ fun PlayerScreen(
                                                                         DropdownMenuItem(
                                                                             leadingIcon = {
                                                                                 if (isResolvingToSong && LocalPlayerContentActive.current) {
-                                                                                    LoadingIndicator(
+                                                                                    CircularProgressIndicator(
                                                                                         modifier = Modifier.size(20.dp),
                                                                                         color = MaterialTheme.colorScheme.primary,
+                                                                                        strokeWidth = 2.5.dp,
                                                                                     )
                                                                                 } else {
                                                                                     Icon(
@@ -2493,9 +2497,10 @@ fun PlayerScreen(
                                                                                 .playerControlBlend(),
                                                                     ) {
                                                                         if (isResolvingToVideo && LocalPlayerContentActive.current) {
-                                                                            LoadingIndicator(
+                                                                            CircularProgressIndicator(
                                                                                 modifier = Modifier.size(18.dp),
                                                                                 color = MaterialTheme.colorScheme.primary,
+                                                                                strokeWidth = 2.5.dp,
                                                                             )
                                                                         } else {
                                                                             Icon(
@@ -2518,9 +2523,10 @@ fun PlayerScreen(
                                                                                 if (isResolvingToVideo &&
                                                                                     LocalPlayerContentActive.current
                                                                                 ) {
-                                                                                    LoadingIndicator(
+                                                                                    CircularProgressIndicator(
                                                                                         modifier = Modifier.size(20.dp),
                                                                                         color = MaterialTheme.colorScheme.primary,
+                                                                                        strokeWidth = 2.5.dp,
                                                                                     )
                                                                                 } else {
                                                                                     Icon(

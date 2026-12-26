@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -82,6 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -509,11 +511,9 @@ fun QueueScreen(
                 ?: -1
         }
 
-    LaunchedEffect(currentListIndex) {
-        if (!hasScrolledToCurrent && currentListIndex >= 0) {
-            lazyListState.scrollToItem(currentListIndex)
-            hasScrolledToCurrent = true
-        }
+    LaunchedEffect(state.currentEntryKey) {
+        lazyListState.scrollToItem(0)
+        hasScrolledToCurrent = true
     }
 
     val handlesBack = handleDismissalBack || hasSelection || state.toolbarExpanded || (isTv && (tvMovement.enabled || tvSelecting))
@@ -621,7 +621,7 @@ fun QueueScreen(
                             .padding(horizontal = queueHorizontalInset)
                             .weight(1f)
                             .fillMaxWidth()
-                            .clip(queueItemShape),
+                            .clipToBounds(),
                 ) {
                     val baseListModifier =
                         // Scrolling to a focused row reaches the sheet as a drag, so on TV moving down could close the queue.
@@ -652,7 +652,7 @@ fun QueueScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                         contentPadding =
                             PaddingValues(
-                                bottom = if (isTv) 8.dp else 96.dp + navigationBarBottomPadding,
+                                bottom = 12.dp,
                             ),
                     ) {
                         itemsIndexed(
@@ -848,6 +848,21 @@ fun QueueScreen(
                         }
                     }
                 }
+                if (!isTv && (hasSelection || canControlPlayback)) {
+                    QueueBottomToolbar(
+                        isShuffleOn = state.isShuffleOn,
+                        repeatMode = state.repeatMode,
+                        collapseIcon =
+                            if (isDesktopPanel) {
+                                MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight
+                            } else {
+                                MetrolistIcons.Rounded.KeyboardArrowDown
+                            },
+                        selectionActions = queueSelectionActions.takeIf { hasSelection },
+                        onEvent = onEvent,
+                        modifier = Modifier.fillMaxWidth().focusGroup(),
+                    )
+                }
             }
         }
 
@@ -878,26 +893,6 @@ fun QueueScreen(
                 },
                 onEvent = onEvent,
                 onDismiss = dismissTvMenu,
-            )
-        }
-
-        if (!isTv && (hasSelection || canControlPlayback)) {
-            QueueBottomToolbar(
-                isShuffleOn = state.isShuffleOn,
-                repeatMode = state.repeatMode,
-                collapseIcon =
-                    if (isDesktopPanel) {
-                        MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight
-                    } else {
-                        MetrolistIcons.Rounded.KeyboardArrowDown
-                    },
-                selectionActions = queueSelectionActions.takeIf { hasSelection },
-                onEvent = onEvent,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = navigationBarBottomPadding + 6.dp)
-                        .focusGroup(),
             )
         }
     }
@@ -953,11 +948,12 @@ private fun QueueBottomToolbar(
             modifier
                 .fillMaxWidth()
                 .background(Color(0xFF181818))
+                .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (selectionActions != null) {
@@ -970,7 +966,7 @@ private fun QueueBottomToolbar(
                         enabled = action.enabled,
                         shape = RoundedCornerShape(10.dp),
                         color = Color(0xFF282828),
-                        modifier = Modifier.weight(1f).height(56.dp),
+                        modifier = Modifier.weight(1f).height(54.dp),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -988,7 +984,7 @@ private fun QueueBottomToolbar(
                     },
                     shape = RoundedCornerShape(10.dp),
                     color = Color(0xFF282828),
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(54.dp),
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1017,7 +1013,7 @@ private fun QueueBottomToolbar(
                     },
                     shape = RoundedCornerShape(10.dp),
                     color = Color(0xFF282828),
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(54.dp),
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1053,7 +1049,7 @@ private fun QueueBottomToolbar(
                     },
                     shape = RoundedCornerShape(10.dp),
                     color = Color(0xFF282828),
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).height(54.dp),
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
