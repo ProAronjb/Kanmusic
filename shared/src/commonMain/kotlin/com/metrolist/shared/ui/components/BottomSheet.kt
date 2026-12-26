@@ -213,10 +213,21 @@ fun BottomSheet(
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
-    val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
     val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
-    val expandedAlpha = if (morphCollapsedContainer) motion::expandedAlpha else contentAlpha
-    val miniPlayerAlpha = if (morphCollapsedContainer) motion::collapsedAlpha else collapsedContentAlpha
+    val expandedAlpha: (Float) -> Float =
+        if (morphCollapsedContainer) {
+            { progress ->
+                if (progress >= 0.30f) 1f else ((progress - 0.12f) / 0.18f).coerceIn(0f, 1f)
+            }
+        } else {
+            contentAlpha
+        }
+    val miniPlayerAlpha: (Float) -> Float =
+        if (morphCollapsedContainer) {
+            { progress -> ((0.25f - progress) / 0.25f).coerceIn(0f, 1f) }
+        } else {
+            collapsedContentAlpha
+        }
 
     val fadeStrategy = CompositingStrategy.Auto
     val focusManager = LocalFocusManager.current
@@ -271,6 +282,10 @@ fun BottomSheet(
                                 state.dispatchRawDelta(overSlop.y)
                             }
                         } ?: return@awaitEachGesture
+                    if (verticalGesture != true) {
+                        velocityTracker.resetTracking()
+                        return@awaitEachGesture
+                    }
                     state.isDragging = true
                     var completed = false
                     try {
@@ -282,14 +297,16 @@ fun BottomSheet(
                             }
                     } finally {
                         state.isDragging = false
-                        if (!completed) state.performFling(0f, onDismiss)
-                    }
-                    if (completed) {
-                        val velocity = -velocityTracker.calculateVelocity().y
-                        velocityTracker.resetTracking()
-                        state.performFling(velocity, onDismiss)
-                    } else {
-                        velocityTracker.resetTracking()
+                        if (completed) {
+                            val velocity = -velocityTracker.calculateVelocity().y
+                            velocityTracker.resetTracking()
+                            state.performFling(velocity, onDismiss)
+                        } else {
+                            velocityTracker.resetTracking()
+                            if (!state.isAtExpandedBound && !state.isAtCollapsedBound) {
+                                state.performFling(0f, onDismiss)
+                            }
+                        }
                     }
                 }
             }
@@ -479,11 +496,78 @@ class BottomSheetState(
     private var onDismissComplete: (() -> Unit)? = null
     internal var isDragging by mutableStateOf(false)
     private var intermediateHeight by mutableStateOf<Dp?>(null)
+    private var animationJob: Job? = null
+    private var snapJob: Job? = null
+    private var pendingDragValue: Dp? = null
+    private var nestedScrollTopReached = false
+    private var nestedScrollDidDrag = false
+
+    internal fun resetGestureState() {
+        isDragging = false
+        nestedScrollTopReached = false
+        nestedScrollDidDrag = false
+        pendingDragValue = null
+    }
+
+    private fun cancelPendingDragAndAnimation() {
+        snapJob?.cancel()
+        snapJob = null
+        pendingDragValue = null
+        animationJob?.cancel()
+        animationJob = null
+    }
+
+    internal fun applyRawDelta(
+        deltaPx: Float,
+        density: Density,
+    ) {
+        val base = pendingDragValue ?: animatable.value
+        val lower = (if (isDismissible) dismissedBound else collapsedBound).coerceAtMost(expandedBound)
+        val next = (base - with(density) { deltaPx.toDp() }).coerceIn(lower, expandedBound)
+        pendingDragValue = next
+        animationJob?.cancel()
+        animationJob = null
+        snapJob?.cancel()
+        snapJob =
+            coroutineScope.launch {
+                try {
+                    animatable.snapTo(next)
+                } finally {
+                    if (snapJob === this.coroutineContext[Job]) snapJob = null
+                }
+            }
+    }
+
+    private fun launchSettleAnimation(
+        target: Dp,
+        animationSpec: AnimationSpec<Dp>,
+        onFinished: (() -> Unit)? = null,
+    ): Job {
+        cancelPendingDragAndAnimation()
+        resetGestureState()
+        val job =
+            coroutineScope.launch {
+                try {
+                    animatable.animateTo(target, animationSpec)
+                    onFinished?.invoke()
+                } finally {
+                    if (animationJob === this.coroutineContext[Job]) animationJob = null
+                }
+            }
+        animationJob = job
+        return job
+    }
+
+    internal val isAtExpandedBound: Boolean
+        get() = abs(value.value - expandedBound.value) <= 1f
+
+    internal val isAtCollapsedBound: Boolean
+        get() = abs(value.value - collapsedBound.value) <= 1f
 
     val isSettledExpanded by derivedStateOf { value == expandedBound && !isDragging && !animatable.isRunning }
 
     internal val acceptsInput by derivedStateOf {
-        val settledAtDetent = intermediateHeight?.let { value == it && !animatable.isRunning } == true
+        val settledAtDetent = intermediateHeight?.let { abs(value.value - it.value) <= 1f && !animatable.isRunning } == true
         bottomSheetAcceptsInput(targetAnchor, isSettledExpanded || settledAtDetent, isDragging)
     }
 
@@ -547,10 +631,16 @@ class BottomSheetState(
         animatable.updateBounds(dismissedBound, expanded)
         animatable.snapTo(resizedValue)
         if (wasAnimating) {
-            coroutineScope.launch {
-                animatable.animateTo(target, spatialSpec, initialVelocity = velocity)
-                if (targetAnchor == DISMISSED_ANCHOR) completeDismissal()
-            }
+            animationJob?.cancel()
+            animationJob =
+                coroutineScope.launch {
+                    try {
+                        animatable.animateTo(target, spatialSpec, initialVelocity = velocity)
+                        if (targetAnchor == DISMISSED_ANCHOR) completeDismissal()
+                    } finally {
+                        if (animationJob === this.coroutineContext[Job]) animationJob = null
+                    }
+                }
         }
     }
 
@@ -583,18 +673,15 @@ class BottomSheetState(
         onDismissComplete = null
         intermediateHeight = null
         changeAnchor(COLLAPSED_ANCHOR)
-        return coroutineScope.launch {
-            animatable.animateTo(collapsedBound, animationSpec)
-        }
+        return launchSettleAnimation(collapsedBound, animationSpec)
     }
 
     fun expand(animationSpec: AnimationSpec<Dp>) {
         onDismissComplete = null
         intermediateHeight = null
         changeAnchor(EXPANDED_ANCHOR)
-        coroutineScope.launch {
-            animatable.upperBound?.let { animatable.animateTo(it, animationSpec) }
-        }
+        val target = animatable.upperBound ?: expandedBound
+        launchSettleAnimation(target, animationSpec)
     }
 
     private fun collapse() {
@@ -618,9 +705,7 @@ class BottomSheetState(
         val target = height.coerceIn(collapsedBound, expandedBound)
         intermediateHeight = target.takeIf { it > collapsedBound && it < expandedBound }
         changeAnchor(if (target <= collapsedBound) COLLAPSED_ANCHOR else EXPANDED_ANCHOR)
-        coroutineScope.launch {
-            animatable.animateTo(target, spatialSpec)
-        }
+        launchSettleAnimation(target, spatialSpec)
     }
 
     fun dismiss(onComplete: (() -> Unit)? = null) {
@@ -631,24 +716,19 @@ class BottomSheetState(
         onDismissComplete = onComplete
         intermediateHeight = null
         changeAnchor(DISMISSED_ANCHOR)
-        coroutineScope.launch {
-            animatable.lowerBound?.let {
-                animatable.animateTo(it, spatialSpec)
-                completeDismissal()
-            }
-        }
+        val target = animatable.lowerBound ?: dismissedBound
+        launchSettleAnimation(target, spatialSpec) { completeDismissal() }
     }
 
     internal fun resumeAnimation() {
-        coroutineScope.launch {
-            val target =
-                when (targetAnchor) {
-                    EXPANDED_ANCHOR -> expandedBound
-                    COLLAPSED_ANCHOR -> collapsedBound
-                    DISMISSED_ANCHOR -> dismissedBound
-                    else -> error("Unknown BottomSheet anchor")
-                }
-            animatable.animateTo(target, spatialSpec)
+        val target =
+            when (targetAnchor) {
+                EXPANDED_ANCHOR -> intermediateHeight?.coerceIn(collapsedBound, expandedBound) ?: expandedBound
+                COLLAPSED_ANCHOR -> collapsedBound
+                DISMISSED_ANCHOR -> dismissedBound
+                else -> error("Unknown BottomSheet anchor")
+            }
+        launchSettleAnimation(target, spatialSpec) {
             if (targetAnchor == DISMISSED_ANCHOR) completeDismissal()
         }
     }
@@ -665,7 +745,18 @@ class BottomSheetState(
                 collapseSeekStart = it
                 isDragging = true
             }
-        coroutineScope.launch { animatable.snapTo(start + (collapsedBound - start) * fraction) }
+        val target = start + (collapsedBound - start) * fraction
+        animationJob?.cancel()
+        animationJob = null
+        snapJob?.cancel()
+        snapJob =
+            coroutineScope.launch {
+                try {
+                    animatable.snapTo(target)
+                } finally {
+                    if (snapJob === this.coroutineContext[Job]) snapJob = null
+                }
+            }
     }
 
     /** Ends a [seekCollapse]; a cancelled seek settles back on the current anchor. */
@@ -677,37 +768,42 @@ class BottomSheetState(
     }
 
     fun snapTo(value: Dp) {
-        coroutineScope.launch {
-            animatable.snapTo(value)
-        }
+        cancelPendingDragAndAnimation()
+        snapJob =
+            coroutineScope.launch {
+                try {
+                    animatable.snapTo(value)
+                } finally {
+                    if (snapJob === this.coroutineContext[Job]) snapJob = null
+                }
+            }
     }
 
     fun performFling(
         velocity: Float,
         onDismiss: (() -> Unit)?,
     ) {
+        val currentValue = pendingDragValue ?: value
+        val wasAtIntermediateDetent = intermediateHeight != null
         if (velocity > 250) {
             expand()
         } else if (velocity < -250) {
-            if (value < collapsedBound && onDismiss != null) {
+            if (currentValue < collapsedBound && onDismiss != null) {
                 dismiss(onDismiss)
             } else {
                 collapse()
             }
         } else {
             val dismissThreshold = dismissedBound + (collapsedBound - dismissedBound) / 2
-            val expandThreshold = collapsedBound + (expandedBound - collapsedBound) / 2
+            val expandFraction = if (wasAtIntermediateDetent) 0.5f else 0.75f
+            val expandThreshold = collapsedBound + (expandedBound - collapsedBound) * expandFraction
 
             when {
-                value < dismissThreshold -> {
-                    if (onDismiss != null) {
-                        dismiss(onDismiss)
-                    } else {
-                        collapse()
-                    }
+                onDismiss != null && currentValue < dismissThreshold -> {
+                    dismiss(onDismiss)
                 }
 
-                value < expandThreshold -> {
+                currentValue < expandThreshold -> {
                     collapse()
                 }
 
@@ -720,22 +816,17 @@ class BottomSheetState(
 
     val preUpPostDownNestedScrollConnection: NestedScrollConnection =
         object : NestedScrollConnection {
-            var isTopReached = false
-
             override fun onPreScroll(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (isExpanded && available.y < 0) {
-                    isTopReached = false
+                if (isAtExpandedBound && available.y < 0f && !nestedScrollDidDrag) {
+                    nestedScrollTopReached = false
                 }
 
-                return if (!isExpanded && available.y < 0 && source == NestedScrollSource.UserInput) {
+                return if (source == NestedScrollSource.UserInput && available.y < 0f && (!isAtExpandedBound || nestedScrollTopReached)) {
                     isDragging = true
-                    dispatchRawDelta(available.y)
-                    available
-                } else if (isTopReached && available.y < 0 && source == NestedScrollSource.UserInput) {
-                    isDragging = true
+                    nestedScrollDidDrag = true
                     dispatchRawDelta(available.y)
                     available
                 } else {
@@ -749,11 +840,12 @@ class BottomSheetState(
                 source: NestedScrollSource,
             ): Offset {
                 if (source == NestedScrollSource.UserInput && available.y > 0f) {
-                    isTopReached = true
+                    nestedScrollTopReached = true
                 }
 
-                return if (isTopReached && available.y != 0f && source == NestedScrollSource.UserInput) {
+                return if (nestedScrollTopReached && available.y != 0f && source == NestedScrollSource.UserInput) {
                     isDragging = true
+                    nestedScrollDidDrag = true
                     dispatchRawDelta(available.y)
                     available
                 } else {
@@ -762,11 +854,13 @@ class BottomSheetState(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
+                val shouldSettle = nestedScrollTopReached || nestedScrollDidDrag || (!isAtExpandedBound && !isAtCollapsedBound)
                 isDragging = false
-                return if (isTopReached || (!isExpanded && !isCollapsed)) {
+                nestedScrollTopReached = false
+                nestedScrollDidDrag = false
+                return if (shouldSettle) {
                     val velocity = -available.y
                     performFling(velocity, null)
-
                     available
                 } else {
                     Velocity.Zero
@@ -777,9 +871,13 @@ class BottomSheetState(
                 consumed: Velocity,
                 available: Velocity,
             ): Velocity {
+                val stuckBetweenBounds = !isAtExpandedBound && !isAtCollapsedBound && !isDismissed && animationJob?.isActive != true
                 isDragging = false
-                isTopReached = false
-                // onPreFling already chose the anchor; settling again can reverse that animation.
+                nestedScrollTopReached = false
+                nestedScrollDidDrag = false
+                if (stuckBetweenBounds) {
+                    performFling(-available.y, null)
+                }
                 return Velocity.Zero
             }
         }
@@ -826,21 +924,22 @@ fun rememberBottomSheetState(
     val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
     val state =
         remember(coroutineScope, spatialSpec, isDismissible) {
-            BottomSheetState(
-                draggableState =
-                    DraggableState { delta ->
-                        coroutineScope.launch {
-                            animatable.snapTo(animatable.value - with(currentDensity) { delta.toDp() })
-                        }
-                    },
-                onAnchorChanged = { previousAnchor = it },
-                coroutineScope = coroutineScope,
-                animatable = animatable,
-                initialCollapsedBound = collapsedBound,
-                initialAnchor = previousAnchor,
-                spatialSpec = spatialSpec,
-                isDismissible = isDismissible,
-            )
+            lateinit var sheetState: BottomSheetState
+            sheetState =
+                BottomSheetState(
+                    draggableState =
+                        DraggableState { delta ->
+                            sheetState.applyRawDelta(delta, currentDensity)
+                        },
+                    onAnchorChanged = { previousAnchor = it },
+                    coroutineScope = coroutineScope,
+                    animatable = animatable,
+                    initialCollapsedBound = collapsedBound,
+                    initialAnchor = previousAnchor,
+                    spatialSpec = spatialSpec,
+                    isDismissible = isDismissible,
+                )
+            sheetState
         }
     LaunchedEffect(state, dismissedBound, expandedBound, collapsedBound) {
         state.updateBounds(dismissedBound, expandedBound, collapsedBound, previousAnchor)

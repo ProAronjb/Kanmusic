@@ -2243,7 +2243,10 @@ fun PlayerScreen(
                         } else {
                             val portraitScroll = rememberScrollState()
                             LaunchedEffect(bottomSheetState.isCollapsed) {
-                                if (bottomSheetState.isCollapsed) portraitScroll.scrollTo(0)
+                                if (bottomSheetState.isCollapsed) {
+                                    portraitScroll.scrollTo(0)
+                                    bottomSheetState.resetGestureState()
+                                }
                             }
                             val portraitViewportHeight = (maxHeight - 28.dp).coerceAtLeast(MinPortraitPlayerHeight)
                             Column(
