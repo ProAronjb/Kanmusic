@@ -346,8 +346,7 @@ fun StatisticsScreen(
                     Box(Modifier.fillMaxSize()) {
                         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
                         Column(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
-                            val showWrapped =
-                                (today.month == Month.DECEMBER && today.day >= 3) || (today.month == Month.JANUARY && today.day == 1)
+                            val showWrapped = false
                             CollapsingTopAppBar(
                                 title = stringResource(Res.string.statistics),
                                 navigationIcon = { onNavigateBack?.let { BackButton(it) } },

@@ -179,6 +179,13 @@ object LastFM {
         httpClient: HttpClient,
         username: String,
         apiKey: String,
+    ): Result<LastFmUserInfo> = Result.failure(IllegalStateException("Last.fm disabled"))
+
+    @Suppress("unused")
+    private suspend fun getUserInfoDisabled(
+        httpClient: HttpClient,
+        username: String,
+        apiKey: String,
     ): Result<LastFmUserInfo> =
         runCatchingCancellable {
             val response =
@@ -198,6 +205,13 @@ object LastFM {
     }
 
     suspend fun getMobileSession(
+        httpClient: HttpClient,
+        username: String,
+        password: String,
+    ): Result<LastFmAuthResponse> = Result.failure(IllegalStateException("Last.fm disabled"))
+
+    @Suppress("unused")
+    private suspend fun getMobileSessionDisabled(
         httpClient: HttpClient,
         username: String,
         password: String,
@@ -340,6 +354,15 @@ object LastFM {
         track: String,
         love: Boolean = true,
         session: String? = sessionKey,
+    ): Result<Unit> = Result.success(Unit)
+
+    @Suppress("unused")
+    private suspend fun loveDisabled(
+        httpClient: HttpClient,
+        artist: String,
+        track: String,
+        love: Boolean = true,
+        session: String? = sessionKey,
     ): Result<Unit> =
         runCatchingCancellable {
             val sk = session ?: throw ScrobbleApiException("No Last.fm session", ScrobbleFailureDisposition.AUTHENTICATION)
@@ -429,6 +452,13 @@ object LastFM {
         httpClient: HttpClient,
         user: String,
         limit: Int = 50,
+    ): Result<JsonObject> = Result.failure(IllegalStateException("Last.fm disabled"))
+
+    @Suppress("unused")
+    private suspend fun getRecentTracksDisabled(
+        httpClient: HttpClient,
+        user: String,
+        limit: Int = 50,
     ): Result<JsonObject> =
         runCatching {
             val response =
@@ -450,6 +480,14 @@ object LastFM {
     private const val MAX_HISTORY_RESPONSE_BYTES = 64 * 1_024 * 1_024
 
     suspend fun getListeningHistory(
+        httpClient: HttpClient,
+        user: String,
+        sinceMs: Long,
+        untilMs: Long,
+    ): Result<List<LastFmListen>> = Result.success(emptyList())
+
+    @Suppress("unused")
+    private suspend fun getListeningHistoryDisabled(
         httpClient: HttpClient,
         user: String,
         sinceMs: Long,
@@ -541,6 +579,13 @@ object LastFM {
         httpClient: HttpClient,
         artist: String,
         language: String = contentLanguage(),
+    ): JsonObject? = null
+
+    @Suppress("unused")
+    private suspend fun getArtistInfoDisabled(
+        httpClient: HttpClient,
+        artist: String,
+        language: String = contentLanguage(),
     ): JsonObject? =
         try {
             val response =
@@ -571,6 +616,13 @@ object LastFM {
     fun artistPageUrl(artist: String): String = "https://www.last.fm/music/${artist.trim().encodeURLParameter(spaceToPlus = true)}"
 
     suspend fun getArtistTopTitles(
+        httpClient: HttpClient,
+        artist: String,
+        language: String = contentLanguage(),
+    ): List<String>? = null
+
+    @Suppress("unused")
+    private suspend fun getArtistTopTitlesDisabled(
         httpClient: HttpClient,
         artist: String,
         language: String = contentLanguage(),
@@ -694,6 +746,13 @@ object LastFM {
         httpClient: HttpClient,
         pageUrl: String,
         renderPage: (suspend (String) -> String?)? = renderedPageLoader,
+    ): LastFmPhotoDetails? = null
+
+    @Suppress("unused")
+    private suspend fun getPhotoDetailsDisabled(
+        httpClient: HttpClient,
+        pageUrl: String,
+        renderPage: (suspend (String) -> String?)? = renderedPageLoader,
     ): LastFmPhotoDetails? {
         if (!Regex("""https://www\.last\.fm/music/[^/?#]+/\+images/[0-9a-f]{32}""").matches(pageUrl)) return null
         return try {
@@ -738,6 +797,14 @@ object LastFM {
             html.contains("Rate Limited", ignoreCase = true)
 
     private suspend fun fetchArtistHtml(
+        httpClient: HttpClient,
+        url: String,
+        language: String,
+        renderPage: (suspend (String) -> String?)? = null,
+    ): String? = null
+
+    @Suppress("unused")
+    private suspend fun fetchArtistHtmlDisabled(
         httpClient: HttpClient,
         url: String,
         language: String,
@@ -933,6 +1000,14 @@ object LastFM {
         }
 
     suspend fun getTopTracks(
+        httpClient: HttpClient,
+        user: String,
+        period: String = "7day",
+        limit: Int = 10,
+    ): Result<List<LastFmTopTrack>> = Result.success(emptyList())
+
+    @Suppress("unused")
+    private suspend fun getTopTracksDisabled(
         httpClient: HttpClient,
         user: String,
         period: String = "7day",

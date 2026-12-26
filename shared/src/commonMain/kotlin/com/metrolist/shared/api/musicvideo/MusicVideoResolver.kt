@@ -135,7 +135,10 @@ class MusicVideoResolver(
         loadCacheFromDisk()
     }
 
-    suspend fun resolveMusicVideo(song: SongItem): MusicVideoResult {
+    suspend fun resolveMusicVideo(song: SongItem): MusicVideoResult = MusicVideoResult.NotFound
+
+    @Suppress("unused")
+    private suspend fun resolveMusicVideoDisabled(song: SongItem): MusicVideoResult {
         if (!song.canSwitchToMusicVideo) return MusicVideoResult.NotFound
         while (true) {
             val request = CompletableDeferred<MusicVideoResult>()

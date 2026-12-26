@@ -448,6 +448,9 @@ class YouTubePlaybackReporter internal constructor(
 
     private suspend fun consume(active: Session) {
         try {
+            // Defer HistorySync tracking lookups so startup 4G bandwidth goes strictly to audio.
+            delay(5_000L)
+            if (lock.withLock { active.finished || active.discarded }) return
             requestDelegatedSessionResolution()
             // A Start sent before the brand page is known lands on the personal account and cannot be retracted.
             // With offline queuing the pings go to disk and the drain replays them once the lookup settles.

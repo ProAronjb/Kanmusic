@@ -598,7 +598,7 @@ class Settings(
     var lyricsAutoScroll by preference(true)
     var lyricsProviderOrder by preference(LyricsProvider.userConfigurable.joinToString(",") { it.name })
     var lyricsEnabledProviders by preference("")
-    var lyricsYoutubeCaptionsEnabled by preference(LyricsYoutubeCaptionsEnabledKey, true)
+    var lyricsYoutubeCaptionsEnabled by preference(LyricsYoutubeCaptionsEnabledKey, false)
     var lyricsYoutubeMusicEnabled by preference(LyricsYoutubeMusicEnabledKey, true)
     var lyricsSimpMusicEnabled by preference(LyricsSimpMusicEnabledKey, true)
     val orderedLyricsProviders: List<LyricsProvider> by derivedStateOf {

@@ -1254,12 +1254,7 @@ fun MobileApp(
                                                             )
                                                         }
                                                     }
-                                                    item(key = "wrapped_card") {
-                                                        WrappedHomeCard(
-                                                            onClick = { open(MobileRoute.Wrapped) },
-                                                            onDismissed = { scope.launch { snackbarHostState.showSnackbar(it) } },
-                                                        )
-                                                    }
+                                                    // Wrapped card removed.
                                                 },
                                             )
                                         }
@@ -1422,16 +1417,7 @@ fun MobileApp(
                             }
 
                             MobileRoute.Wrapped -> {
-                                WrappedScreen(
-                                    database = database,
-                                    playbackController = playbackController,
-                                    onBack = ::back,
-                                    onExport = onExportStatistics,
-                                    exportLabel = stringResource(Res.string.share),
-                                    bottomContentPadding = playerContentPadding,
-                                    showBackButton = true,
-                                    onHomeCardRetired = { scope.launch { snackbarHostState.showSnackbar(it) } },
-                                )
+                                LaunchedEffect(Unit) { back() }
                             }
 
                             MobileRoute.Statistics -> {
@@ -1447,7 +1433,7 @@ fun MobileApp(
                                     onAlbumClick = { id, title -> open(MobileRoute.Album(id, title)) },
                                     onArtistClick = { id, name -> open(MobileRoute.Artist(id, name)) },
                                     modifier = Modifier.fillMaxSize().padding(routePadding),
-                                    onOpenWrapped = { open(MobileRoute.Wrapped) },
+                                    onOpenWrapped = {},
                                 )
                             }
 

@@ -143,6 +143,8 @@ import platform.AVFoundation.forwardPlaybackEndTime
 import platform.AVFoundation.loadedTimeRanges
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
+import platform.AVFoundation.playImmediatelyAtRate
+import platform.AVFoundation.preferredForwardBufferDuration
 import platform.AVFoundation.prerollAtRate
 import platform.AVFoundation.preventsDisplaySleepDuringVideoPlayback
 import platform.AVFoundation.rate
@@ -838,11 +840,15 @@ class MusicPlayer internal constructor(
     private fun newPlayer(): AVPlayer =
         AVQueuePlayer().apply {
             actionAtItemEnd = AVPlayerActionAtItemEndPause
-            automaticallyWaitsToMinimizeStalling = true
+            automaticallyWaitsToMinimizeStalling = false
             preventsDisplaySleepDuringVideoPlayback = false
             // External playback hands the stream to the AirPlay receiver, which plays it silently. The phone must render it.
             allowsExternalPlayback = false
         }
+
+    private fun startPlaybackImmediately(target: AVPlayer = player) {
+        target.playImmediatelyAtRate(_playbackSpeed.value)
+    }
 
     private fun audioTimePitchAlgorithm(speed: Float) =
         if (speed == 1f) AVAudioTimePitchAlgorithmVarispeed else AVAudioTimePitchAlgorithmSpectral
@@ -1236,6 +1242,7 @@ class MusicPlayer internal constructor(
                 options = headers.takeIf { it.isNotEmpty() }?.let { mapOf("AVURLAssetHTTPHeaderFieldsKey" to it) },
             )
         val playerItem = reusablePrepared?.item ?: AVPlayerItem(asset = asset)
+        playerItem.preferredForwardBufferDuration = 1.5
         playerItem.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
         retireBridgeFile()
         if (reusablePrepared != null) {
@@ -1283,8 +1290,7 @@ class MusicPlayer internal constructor(
                     applyPlaybackVolume()
                     if (wantsPlayback && !isResourceReloadSeekPending) {
                         configureAudioSession()
-                        player.play()
-                        if (_playbackSpeed.value != 1f) player.rate = _playbackSpeed.value
+                        startPlaybackImmediately(player)
                     }
                 }
             }
@@ -1322,15 +1328,13 @@ class MusicPlayer internal constructor(
                         sampleChanges.trySend(Unit)
                         if (wantsPlayback && playbackInstanceId == instanceId && audioProcessingReady) {
                             configureAudioSession()
-                            player.play()
-                            if (_playbackSpeed.value != 1f) player.rate = _playbackSpeed.value
+                            startPlaybackImmediately(player)
                         }
                     }
                 }
             } else if (wasPlaying && audioProcessingReady) {
                 configureAudioSession()
-                player.play()
-                if (_playbackSpeed.value != 1f) player.rate = _playbackSpeed.value
+                startPlaybackImmediately(player)
             } else {
                 player.pause()
             }
@@ -1338,8 +1342,7 @@ class MusicPlayer internal constructor(
         } else {
             if (startPlaying && audioProcessingReady) {
                 configureAudioSession()
-                player.play()
-                if (_playbackSpeed.value != 1f) player.rate = _playbackSpeed.value
+                startPlaybackImmediately(player)
             } else {
                 player.pause()
             }
@@ -1563,10 +1566,7 @@ class MusicPlayer internal constructor(
             return
         }
         configureAudioSession()
-        player.play()
-        if (_playbackSpeed.value != 1f) {
-            player.rate = _playbackSpeed.value
-        }
+        startPlaybackImmediately(player)
         wantsPlayback = true
         _isPlaying.value = true
         updateNowPlayingInfo()
@@ -1817,6 +1817,7 @@ class MusicPlayer internal constructor(
                     },
             )
         val item = AVPlayerItem(asset = asset)
+        item.preferredForwardBufferDuration = 1.5
         item.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
         val nextPlayer =
             newPlayer().apply {
@@ -2316,6 +2317,7 @@ class MusicPlayer internal constructor(
         val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(bridge.path), options = null)
         val item =
             bridge.item ?: AVPlayerItem(asset = asset).also { created ->
+                created.preferredForwardBufferDuration = 1.5
                 created.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
                 bridge.item = created
                 bridge.nextSwitchMs =

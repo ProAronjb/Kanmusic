@@ -1537,8 +1537,9 @@ internal class IosPlaybackController(
                 }
                 if (deviceConnectRemote?.isActive != true && deviceAudioOutputEnabled && !inListenTogether &&
                     !sleepTimerController.isStopAfterCurrentSong &&
+                    player.isPlaying.value &&
                     dur > 0L &&
-                    (pos >= 15_000L || pos >= dur - 30_000L)
+                    pos >= 4_000L
                 ) {
                     val queueState = presentationState.value
                     val queue = queueState.queue
@@ -2101,6 +2102,15 @@ internal class IosPlaybackController(
     }
 
     override fun setVideoMode(wantVideo: Boolean) {
+        // Audio-only mode: video songs play audio only (itag=140) with zero video counterpart lookups.
+        deferredVideoModeSongId = null
+        videoModeRequestId++
+        videoModeJob?.cancel()
+        clearVideoMode()
+    }
+
+    @Suppress("unused")
+    private fun setVideoModeDisabled(wantVideo: Boolean) {
         if (castOwnsPlayback || controllerPlayback.value != null || !deviceAudioOutputEnabled) return
         videoModeRequestId++
         val requestId = videoModeRequestId

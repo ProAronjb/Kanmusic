@@ -214,6 +214,7 @@ import com.metrolist.shared.generated.resources.video
 import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.state.GlobalYouTube
+import com.metrolist.shared.youtube.lyrics.YouTubeCaptionPlayerGate
 import com.metrolist.shared.playback.SleepTimerState
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
@@ -1087,17 +1088,8 @@ fun PlayerScreen(
         ?: remember { mutableStateOf(false) }
     val isVideoModeResolving by playerConnection?.isVideoModeResolving?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
-    val showVideoButton =
-        Settings.shared.showPlayerVideoButton && platform.supportsVideoPlayback &&
-            shouldShowVideoButton(
-                isListenTogetherGuest = isListenTogetherGuest,
-                hideVideoSongs = Settings.shared.hideVideoSongs,
-                videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
-                songId = currentSong?.id,
-                musicVideoType = currentSong?.musicVideoType,
-                isLocalSong = currentSong?.isLocal == true,
-                isUploadedSong = currentSong?.isUploaded == true,
-            )
+    // Audio-only mode: never show video toggle buttons.
+    val showVideoButton = false
 
     var showPlayerMenu by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
@@ -1230,14 +1222,8 @@ fun PlayerScreen(
     LaunchedEffect(currentSong?.appleMusicAnimatedCoverUrl) {
         canvasLayers.failed = canvasLayers.failed.filterNot { it.first == CanvasContentSource.APPLE_MUSIC.name }.toSet()
     }
-    // Show video throughout visible sheet motion so reopening does not briefly expose static artwork.
-    val shouldPresentMusicVideo =
-        shouldShowMusicVideoSurface(
-            isVideoModeActive = isVideoModeActive,
-            isVideoViewerVisible = isVideoViewerVisible,
-            hasVideo = videoPlaybackResource?.hasVideo == true,
-            presentationAllowed = playerContentState.isVisible,
-        )
+    // Audio-only mode: never show a music video surface.
+    val shouldPresentMusicVideo = false
     val showVideoSurface =
         shouldPresentMusicVideo && !uiState.isLyricsVisible &&
             currentSong?.id == uiState.currentSong?.id
@@ -1292,6 +1278,10 @@ fun PlayerScreen(
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
     val shouldFetchLyrics = playerContentState.isActive
+    DisposableEffect(uiState.isLyricsVisible) {
+        YouTubeCaptionPlayerGate.explicitLyricsOpen = uiState.isLyricsVisible
+        onDispose { YouTubeCaptionPlayerGate.explicitLyricsOpen = false }
+    }
     val showActiveLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi
     val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && showActiveLyrics)
 
@@ -1308,8 +1298,8 @@ fun PlayerScreen(
     }
 
     val nextSong = queueItems.getOrNull(currentQueueIndex + 1)
-    LaunchedEffect(currentSong?.id, nextSong?.id, shouldFetchLyrics) {
-        if (shouldFetchLyrics && nextSong != null) {
+    LaunchedEffect(currentSong?.id, nextSong?.id, uiState.isLyricsVisible) {
+        if (uiState.isLyricsVisible && nextSong != null) {
             viewModel.currentPosition
                 .map { it >= 30_000L }
                 .distinctUntilChanged()

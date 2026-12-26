@@ -50,8 +50,7 @@ import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
-internal fun wrappedHomeCardPending(today: LocalDate): Boolean =
-    today.month == Month.DECEMBER && Settings.shared.wrappedCardDismissedYear != today.year
+internal fun wrappedHomeCardPending(today: LocalDate): Boolean = false
 
 /** The Home card runs from December 3 until it is swiped away or the recap is watched to its last chapter. */
 internal fun wrappedHomeCardDue(today: LocalDate): Boolean = wrappedHomeCardPending(today) && today.day >= 3

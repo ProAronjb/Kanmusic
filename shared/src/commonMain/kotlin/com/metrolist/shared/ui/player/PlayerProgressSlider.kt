@@ -212,6 +212,7 @@ internal fun PlayerProgressSlider(
             showThumb = true,
             isPlaying = isPlaying && !isPlaybackLoading,
             bufferedFraction = if (isLive) 1f else bufferedProgress,
+            bufferedFractionProvider = { if (isLive) 1f else bufferedProgress },
             animate = active,
             colors =
                 if (isLive) {

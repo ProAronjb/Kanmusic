@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -278,7 +279,7 @@ fun PlaybackProgressSlider(
                             drawLine(inactiveColor, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth, StrokeCap.Round)
                             if (bufferedX > playedX) {
                                 drawLine(
-                                    activeColor.copy(alpha = activeColor.alpha * 0.38f),
+                                    Color.White.copy(alpha = 0.28f),
                                     Offset(0f, center.y),
                                     Offset(bufferedX, center.y),
                                     strokeWidth,

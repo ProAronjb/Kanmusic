@@ -511,14 +511,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     enabled = settings.castEnabled,
                     description = stringResource(Res.string.settings_player_control_summary),
                 ) { settings.showPlayerCastButton = it }
-                if (host.platform != SettingsPlatform.IOS) videoPlaybackSettings(host)
-                switch(
-                    id = "showPlayerVideoButton",
-                    title = stringResource(Res.string.show_player_video_button),
-                    checked = settings.showPlayerVideoButton,
-                    enabled = settings.musicVideoPlaybackEnabled,
-                    description = stringResource(Res.string.settings_player_control_summary),
-                ) { settings.showPlayerVideoButton = it }
+                // Audio-only mode: video playback and video toggle hidden.
 
                 choice(
                     id = "playerThumbnailStyle",

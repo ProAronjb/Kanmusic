@@ -2933,6 +2933,12 @@ class YouTubeRepository(
     suspend fun getMusicVideoCounterpart(
         videoId: String,
         params: String? = null,
+    ): MusicVideoCounterpart? = null
+
+    @Suppress("unused")
+    private suspend fun getMusicVideoCounterpartDisabled(
+        videoId: String,
+        params: String? = null,
     ): MusicVideoCounterpart? {
         val session = innerTube.sessionSnapshot()
         if (params == null) {

@@ -9,6 +9,12 @@ import com.metrolist.shared.api.lyrics.YouTubeLyricsApi
 import com.metrolist.shared.api.lyrics.YouTubeTranscriptCue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlin.concurrent.Volatile
+
+object YouTubeCaptionPlayerGate {
+    @Volatile
+    var explicitLyricsOpen: Boolean = false
+}
 
 class InnerTubeLyricsApi(
     private val innerTube: InnerTube,
@@ -25,6 +31,8 @@ class InnerTubeLyricsApi(
     ): JsonObject = innerTube.browse(client, browseId = browseId).bodyAsJsonObjectLimited(MAX_JSON_RESPONSE_BYTES)
 
     override suspend fun player(videoId: String): JsonObject {
+        // Gate WEB + IOS (sts=false) /player caption lookups so they never run during normal song startup.
+        if (!YouTubeCaptionPlayerGate.explicitLyricsOpen) return JsonObject(emptyMap())
         val web = innerTube.player(YouTubeClient.WEB, videoId).bodyAsJsonObjectLimited(MAX_JSON_RESPONSE_BYTES)
         if (web.hasCaptionTracks()) return web
         // Signed out, WEB answers UNPLAYABLE without captions; IOS still lists the caption tracks.
