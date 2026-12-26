@@ -64,7 +64,7 @@ import platform.darwin.dispatch_queue_create
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.resume
 
-private const val RESOURCE_LOADER_CHUNK_BYTES = 256L * 1024L
+private const val RESOURCE_LOADER_CHUNK_BYTES = 128L * 1024L
 private const val SPACE_CHECK_INTERVAL_BYTES = 1_048_576L
 
 internal class IosPlaybackCache(
@@ -231,6 +231,10 @@ internal class IosPlaybackCapture(
         set(value) {
             publicationAllowed.value = value
         }
+
+    @Volatile
+    var onFirstBytesDelivered: ((offset: Long, length: Int) -> Unit)? = null
+    private var reportedFirstBytes = false
 
     @Volatile
     var failed = false
@@ -442,6 +446,10 @@ internal class IosPlaybackCapture(
                                     }
                                 }
                             if (!delivered) return@launch
+                            if (!reportedFirstBytes) {
+                                reportedFirstBytes = true
+                                onFirstBytesDelivered?.invoke(offset, bytes.size)
+                            }
                             offset += bytes.size
                         }
                     }

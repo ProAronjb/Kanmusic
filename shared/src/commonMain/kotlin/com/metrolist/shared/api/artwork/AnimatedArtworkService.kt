@@ -371,6 +371,13 @@ class AnimatedArtworkService internal constructor(
         artist: String,
         catalogSongs: List<String> = emptyList(),
         catalogAlbums: List<String> = emptyList(),
+    ): ArtistArtworkFetchResult = ArtistArtworkFetchResult.Unavailable
+
+    @Suppress("unused")
+    private suspend fun fetchArtistArtworkDisabled(
+        artist: String,
+        catalogSongs: List<String> = emptyList(),
+        catalogAlbums: List<String> = emptyList(),
     ): ArtistArtworkFetchResult {
         val includeImage = Settings.shared.enableAppleMusicArtistImages
         val includeVideo = Settings.shared.enableAppleMusicArtistVideos && Settings.shared.isAnimatedArtworkAllowedOnNetwork()
@@ -565,6 +572,15 @@ class AnimatedArtworkService internal constructor(
     }
 
     suspend fun fetchAnimatedCover(
+        title: String,
+        artist: String,
+        album: String? = null,
+        explicit: Boolean? = null,
+        includeTallVariant: Boolean = true,
+    ): AnimatedCoverResult? = null
+
+    @Suppress("unused")
+    private suspend fun fetchAnimatedCoverDisabled(
         title: String,
         artist: String,
         album: String? = null,

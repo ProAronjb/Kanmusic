@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 
 private const val PARALLEL_AUDIO_RANGES = 4
 internal const val AUDIO_RANGE_BYTES = 1_048_576L
+internal const val FAST_START_RANGE_BYTES = 262_144L
 private val AUDIO_CONTENT_RANGE = Regex("bytes (\\d+)-(\\d+)/(\\d+)")
 
 internal suspend fun downloadAudioWithRanges(
@@ -134,7 +135,7 @@ internal suspend fun fetchAudioRange(
                                 ?.lowercase()
                                 ?.takeIf(String::isNotBlank)
                         onResponse(mimeType, size, partial)
-                        val buffer = ByteArray(64 * 1024)
+                        val buffer = if (start == 0L) ByteArray(16 * 1024) else ByteArray(64 * 1024)
                         var received = 0L
                         while (true) {
                             currentCoroutineContext().ensureActive()

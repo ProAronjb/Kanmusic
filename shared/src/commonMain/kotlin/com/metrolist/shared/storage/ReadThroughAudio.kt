@@ -36,7 +36,7 @@ internal class ReadThroughAudio(
     private val requests = mutableMapOf<Long, Request>()
     private val writtenEnds = mutableMapOf<Long, Long>()
     private val changes = MutableStateFlow(0L)
-    private val chunkSize = resource.rangeChunkSizeBytes.coerceIn(1L, AUDIO_RANGE_BYTES)
+    private val chunkSize = resource.rangeChunkSizeBytes.coerceIn(1L, FAST_START_RANGE_BYTES)
     private var total = resource.contentLengthBytes?.takeIf { it > 0L }
     private var mimeType = resource.mimeType
     private var wholeResponse = resource.isSabr

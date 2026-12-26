@@ -148,6 +148,7 @@ import platform.AVFoundation.preferredForwardBufferDuration
 import platform.AVFoundation.prerollAtRate
 import platform.AVFoundation.preventsDisplaySleepDuringVideoPlayback
 import platform.AVFoundation.rate
+import platform.AVFoundation.reasonForWaitingToPlay
 import platform.AVFoundation.removeTimeObserver
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
 import platform.AVFoundation.seekToTime
@@ -309,6 +310,11 @@ class MusicPlayer internal constructor(
     private var silenceIntervals: List<SilenceInterval> = emptyList()
     private var lastSilenceSkipEndMs = 0L
     private var nextPlaybackInstanceId = 0L
+    private var startupMark: TimeSource.Monotonic.ValueTimeMark? = null
+    private var startupVideoId: String? = null
+    private var startupReadyLogged = false
+    private var startupPlayingLogged = false
+    private var startupLastWaitReason: String? = null
     private var playbackInstanceId = 0L
     private val sampleChanges = Channel<Unit>(Channel.CONFLATED)
     private var playbackObservation: IosPlaybackObservation? = null
@@ -751,6 +757,48 @@ class MusicPlayer internal constructor(
                             } else {
                                 PlaybackReadiness.BUFFERING
                             }
+                        if (currentItem.status == AVPlayerItemStatusReadyToPlay) {
+                            if (!startupReadyLogged) {
+                                startupReadyLogged = true
+                                startupMark?.let { mark ->
+                                    PlaybackEventLog.debug(
+                                        PlaybackEventKind.PLAYER,
+                                        "Startup itemReadyToPlay",
+                                        videoId = startupVideoId,
+                                        details = mapOf("elapsedMs" to mark.elapsedNow().inWholeMilliseconds.toString()),
+                                    )
+                                }
+                            }
+                        }
+                        if (isRendering && !startupPlayingLogged) {
+                            startupPlayingLogged = true
+                            startupLastWaitReason = null
+                            startupMark?.let { mark ->
+                                PlaybackEventLog.debug(
+                                    PlaybackEventKind.PLAYER,
+                                    "Startup playbackActuallyStarted",
+                                    videoId = startupVideoId,
+                                    details = mapOf("elapsedMs" to mark.elapsedNow().inWholeMilliseconds.toString()),
+                                )
+                            }
+                        } else if (!startupPlayingLogged && activePlayer.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate) {
+                            val waitReason = activePlayer.reasonForWaitingToPlay ?: "unknown"
+                            if (waitReason != startupLastWaitReason) {
+                                startupLastWaitReason = waitReason
+                                startupMark?.let { mark ->
+                                    PlaybackEventLog.debug(
+                                        PlaybackEventKind.PLAYER,
+                                        "Startup waitingToPlay",
+                                        videoId = startupVideoId,
+                                        details =
+                                            mapOf(
+                                                "elapsedMs" to mark.elapsedNow().inWholeMilliseconds.toString(),
+                                                "reasonForWaitingToPlay" to waitReason,
+                                            ),
+                                    )
+                                }
+                            }
+                        }
                         if (currentItem.status == AVPlayerItemStatusReadyToPlay && isRendering) resourceReloadFallback = null
                         val durSec = CMTimeGetSeconds(currentItem.duration)
                         val actualDurMs = if (durSec.isFinite() && durSec > 0) (durSec * 1000).toLong() else 0L
@@ -1244,6 +1292,40 @@ class MusicPlayer internal constructor(
         val playerItem = reusablePrepared?.item ?: AVPlayerItem(asset = asset)
         playerItem.preferredForwardBufferDuration = 1.5
         playerItem.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
+        if (!preservePlaybackInstance) {
+            val mark = TimeSource.Monotonic.markNow()
+            startupMark = mark
+            startupVideoId = song.id
+            startupReadyLogged = false
+            startupPlayingLogged = false
+            startupLastWaitReason = null
+            val deliveryMode = if (capture != null) "resourceLoader" else "directAVURLAsset"
+            capture?.onFirstBytesDelivered = { offset, length ->
+                PlaybackEventLog.debug(
+                    PlaybackEventKind.PLAYER,
+                    "Startup firstByteDelivered",
+                    videoId = song.id,
+                    details =
+                        mapOf(
+                            "elapsedMs" to mark.elapsedNow().inWholeMilliseconds.toString(),
+                            "offset" to offset.toString(),
+                            "length" to length.toString(),
+                        ),
+                )
+            }
+            PlaybackEventLog.debug(
+                PlaybackEventKind.PLAYER,
+                "Startup itemCreated",
+                videoId = song.id,
+                details =
+                    mapOf(
+                        "mode" to deliveryMode,
+                        "useRangeChunks" to (resource?.useRangeChunks?.toString() ?: "false"),
+                        "chunkBytes" to (resource?.rangeChunkSizeBytes?.toString() ?: "0"),
+                        "cacheEnabled" to Settings.shared.songCacheEnabled.toString(),
+                    ),
+            )
+        }
         retireBridgeFile()
         if (reusablePrepared != null) {
             val previousPlayer = player
@@ -3044,8 +3126,7 @@ class MusicPlayer internal constructor(
             isResourceReloadSeekPending = false
             if (wantsPlayback) {
                 configureAudioSession()
-                player.play()
-                if (_playbackSpeed.value != 1f) player.rate = _playbackSpeed.value
+                startPlaybackImmediately(player)
             }
         }
         playbackReporter.onPlaybackRecovered(
@@ -3457,10 +3538,7 @@ class MusicPlayer internal constructor(
             Settings.shared.disableAnimatedArtworkOnMobileData,
         )
 
-    private fun isNowPlayingAnimatedArtworkEnabled(): Boolean =
-        Settings.shared.isAnimatedArtworkAllowedOnNetwork() &&
-            CanvasContentSource.APPLE_MUSIC in CanvasContentSource.parseEnabled(Settings.shared.canvasEnabledSources) &&
-            CanvasContentSource.APPLE_MUSIC.isEnabled(Settings.shared.isCanvasEnabled, Settings.shared.enableAnimatedCovers)
+    private fun isNowPlayingAnimatedArtworkEnabled(): Boolean = false
 
     private fun clearNowPlayingAnimatedArtwork(updateInfo: Boolean) {
         animatedArtworkJob?.cancel()

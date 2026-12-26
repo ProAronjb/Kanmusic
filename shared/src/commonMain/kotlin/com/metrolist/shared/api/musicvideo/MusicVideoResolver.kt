@@ -606,7 +606,10 @@ class MusicVideoResolver(
             entry.positionMap?.let { put("p", json.encodeToJsonElement(it)) }
         }
 
-    private fun loadCacheFromDisk() {
+    private fun loadCacheFromDisk() = Unit
+
+    @Suppress("unused")
+    private fun loadCacheFromDiskDisabled() {
         try {
             val raw = settings.musicVideoCacheJson
             if (raw.isBlank() || raw == "{}") return
