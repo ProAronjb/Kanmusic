@@ -3,6 +3,7 @@
 package com.metrolist.shared.ui.screens
 
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -161,13 +163,20 @@ fun BrowseContent(
                 },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        IconButton(
-                            onClick = onBackClick,
-                            // The grid starts behind this bar, so D-pad focus search never treats it as below.
-                            modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
-                            shapes = IconButtonDefaults.shapes(),
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(width = 68.dp, height = 60.dp)
+                                    .zIndex(25f)
+                                    .focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester }
+                                    .clickable(onClick = onBackClick),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            Icon(
+                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(Res.string.back),
+                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                            )
                         }
                     }
                 },

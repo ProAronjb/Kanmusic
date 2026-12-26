@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
@@ -108,15 +110,20 @@ fun DetailBackButton(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(
-        onClick = onBackClick,
-        modifier = modifier.padding(start = 8.dp, top = 8.dp).tvFocusHighlight(CircleShape),
-        shapes = IconButtonDefaults.shapes(),
+    Box(
+        modifier =
+            modifier
+                .size(width = 68.dp, height = 60.dp)
+                .zIndex(25f)
+                .tvFocusHighlight(CircleShape)
+                .clickable(onClick = onBackClick),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Icon(
             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(Res.string.go_back),
             tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 16.dp).size(24.dp),
         )
     }
 }
@@ -142,18 +149,22 @@ fun CollectionHeaderNavigation(
                 }
                 DetailBackButton(onBackClick)
                 if (onMoreOptions != null) {
-                    IconButton(
-                        onClick = onMoreOptions,
+                    Box(
                         modifier =
                             Modifier
-                                .align(
-                                    Alignment.TopEnd,
-                                ).padding(end = 8.dp, top = 8.dp)
+                                .align(Alignment.TopEnd)
+                                .size(width = 68.dp, height = 60.dp)
+                                .zIndex(25f)
                                 .tvFocusHighlight(CircleShape)
-                                .navigationPopupSource(),
-                        shapes = IconButtonDefaults.shapes(),
+                                .navigationPopupSource()
+                                .clickable(onClick = onMoreOptions),
+                        contentAlignment = Alignment.CenterEnd,
                     ) {
-                        Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
+                        Icon(
+                            MetrolistIcons.Default.MoreVert,
+                            stringResource(Res.string.more_options),
+                            modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                        )
                     }
                 }
             }

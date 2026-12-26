@@ -14,6 +14,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
@@ -538,8 +540,20 @@ fun StatisticsScreen(
 
 @Composable
 private fun BackButton(onBack: () -> Unit) {
-    IconButton(onClick = onBack, modifier = Modifier.tvFocusHighlight(CircleShape), shapes = IconButtonDefaults.shapes()) {
-        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+    Box(
+        modifier =
+            Modifier
+                .size(width = 68.dp, height = 60.dp)
+                .zIndex(25f)
+                .tvFocusHighlight(CircleShape)
+                .clickable(onClick = onBack),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Icon(
+            MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+            stringResource(Res.string.back),
+            modifier = Modifier.padding(start = 16.dp).size(24.dp),
+        )
     }
 }
 

@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -227,14 +228,20 @@ fun PodcastContent(
                 },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        IconButton(
-                            onClick = onBackClick,
-                            // The list starts behind this bar, so D-pad focus search never treats it as below.
-                            // The loading placeholder has nothing to focus, so Down keeps the default search until the page arrives.
-                            modifier = Modifier.focusProperties { if (isTv && !(isLoading && page == null)) down = contentFocusRequester },
-                            shapes = IconButtonDefaults.shapes(),
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(width = 68.dp, height = 60.dp)
+                                    .zIndex(25f)
+                                    .focusProperties { if (isTv && !(isLoading && page == null)) down = contentFocusRequester }
+                                    .clickable(onClick = onBackClick),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            Icon(
+                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(Res.string.back),
+                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                            )
                         }
                     }
                 },

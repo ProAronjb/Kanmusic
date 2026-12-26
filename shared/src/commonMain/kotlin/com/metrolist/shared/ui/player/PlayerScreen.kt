@@ -1967,7 +1967,7 @@ fun PlayerScreen(
                                 onShowSleepTimer = { showSleepTimerDialog = true },
                                 onOpenCast = openCastDialog,
                                 isCasting = castState.isConnected,
-                                isBuffering = castState.isBuffering,
+                                isBuffering = isPlaybackLoading || castState.isBuffering,
                             )
                         } else if (useLandscapeLayout) {
                             if (useTabletLayout || landscapeQueueVisible) {
@@ -2082,34 +2082,33 @@ fun PlayerScreen(
                                     Modifier
                                         .fillMaxSize()
                                         .background(lyricsAccent)
-                                        .windowInsetsPadding(WindowInsets.safeDrawing)
-                                        .padding(horizontal = 20.dp),
+                                        .windowInsetsPadding(WindowInsets.safeDrawing),
                             ) {
-                                // Always-visible Spotify lyrics top bar (isolated 56.dp close target; drag lives only on center title).
+                                // Always-visible Spotify lyrics top bar (flush edge-to-edge 72x60dp close target; drag lives only on center title).
                                 var lyricsHeaderDrag by remember { mutableFloatStateOf(0f) }
                                 Row(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .zIndex(20f)
-                                            .padding(top = 6.dp, bottom = 8.dp),
+                                            .zIndex(25f)
+                                            .padding(top = 4.dp, bottom = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(
                                         modifier =
                                             Modifier
-                                                .size(56.dp)
-                                                .zIndex(20f)
-                                                .clip(CircleShape)
+                                                .size(width = 72.dp, height = 60.dp)
+                                                .zIndex(25f)
                                                 .clickable {
                                                     hapticManager.perform(HapticEvent.PRESS)
                                                     viewModel.setLyricsVisible(false)
                                                 },
-                                        contentAlignment = Alignment.Center,
+                                        contentAlignment = Alignment.CenterStart,
                                     ) {
                                         Box(
                                             modifier =
                                                 Modifier
+                                                    .padding(start = 16.dp)
                                                     .size(36.dp)
                                                     .clip(CircleShape)
                                                     .background(Color(0x40000000)),
@@ -2164,10 +2163,10 @@ fun PlayerScreen(
                                             )
                                         }
                                     }
-                                    Spacer(Modifier.size(56.dp))
+                                    Spacer(Modifier.size(width = 72.dp, height = 60.dp))
                                 }
 
-                                Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp).clipToBounds()) {
                                     LyricsViewWithPosition(
                                         viewModel = viewModel,
                                         lyrics = uiState.lyrics,
@@ -2179,12 +2178,13 @@ fun PlayerScreen(
                                         isLoading = uiState.isLyricsLoading,
                                         textColor = Color.White,
                                         isCasting = castState.isConnected,
-                                        isBuffering = castState.isBuffering,
+                                        isBuffering = isPlaybackLoading || castState.isBuffering,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
 
                                 Spacer(Modifier.height(8.dp))
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                                 PlayerProgressSlider(
                                     viewModel = viewModel,
                                     duration = duration,
@@ -2195,8 +2195,9 @@ fun PlayerScreen(
                                     songId = currentSong?.id,
                                     isLive = uiState.isLive || playbackResource?.isLive == true,
                                 )
+                                }
                                 Box(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 18.dp),
                                 ) {
                                     Box(
                                         modifier =
@@ -2282,7 +2283,7 @@ fun PlayerScreen(
                                             isLoading = uiState.isLyricsLoading,
                                             textColor = textBackgroundColor,
                                             isCasting = castState.isConnected,
-                                            isBuffering = castState.isBuffering,
+                                            isBuffering = isPlaybackLoading || castState.isBuffering,
                                         )
                                     } else {
                                         Column(
@@ -2297,10 +2298,11 @@ fun PlayerScreen(
                                                 Box(
                                                     modifier =
                                                         Modifier
-                                                            .fillMaxWidth()
+                                                            .requiredWidth(maxWidth)
+                                                            .zIndex(25f)
                                                             .padding(
-                                                                bottom = if (compactPortraitHeight) 0.dp else 12.dp,
-                                                            ).height(56.dp),
+                                                                bottom = if (compactPortraitHeight) 0.dp else 8.dp,
+                                                            ).height(60.dp),
                                                     contentAlignment = Alignment.Center,
                                                 ) {
                                                     val songText =
@@ -2567,7 +2569,7 @@ fun PlayerScreen(
                                                             modifier =
                                                                 Modifier
                                                                     .align(Alignment.Center)
-                                                                    .padding(horizontal = 60.dp)
+                                                                    .padding(horizontal = 76.dp)
                                                                     .playbackMarquee(
                                                                         iterations = if (LocalPlayerContentActive.current) 1 else 0,
                                                                         initialDelayMillis = 3000,
@@ -2581,36 +2583,40 @@ fun PlayerScreen(
                                                             modifier =
                                                                 Modifier
                                                                     .align(Alignment.CenterStart)
-                                                                    .size(56.dp)
-                                                                    .zIndex(20f)
-                                                                    .clip(CircleShape)
+                                                                    .size(width = 72.dp, height = 60.dp)
+                                                                    .zIndex(25f)
                                                                     .clickable {
                                                                         hapticManager.perform(HapticEvent.PRESS)
                                                                         onTopCollapse()
                                                                     },
-                                                            contentAlignment = Alignment.Center,
+                                                            contentAlignment = Alignment.CenterStart,
                                                         ) {
                                                             Icon(
                                                                 imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
                                                                 contentDescription = stringResource(Res.string.collapse),
                                                                 tint = Color.White,
-                                                                modifier = Modifier.size(28.dp),
+                                                                modifier = Modifier.padding(start = 18.dp).size(28.dp),
                                                             )
                                                         }
                                                     }
 
-                                                    IconButton(
-                                                        onClick = {
-                                                            hapticManager.perform(HapticEvent.PRESS)
-                                                            showPlayerMenu = true
-                                                        },
-                                                        modifier = Modifier.align(Alignment.CenterEnd).size(48.dp).zIndex(20f),
+                                                    Box(
+                                                        modifier =
+                                                            Modifier
+                                                                .align(Alignment.CenterEnd)
+                                                                .size(width = 72.dp, height = 60.dp)
+                                                                .zIndex(25f)
+                                                                .clickable {
+                                                                    hapticManager.perform(HapticEvent.PRESS)
+                                                                    showPlayerMenu = true
+                                                                },
+                                                        contentAlignment = Alignment.CenterEnd,
                                                     ) {
                                                         Icon(
                                                             imageVector = MetrolistIcons.Filled.MoreHoriz,
                                                             contentDescription = stringResource(Res.string.more_options),
                                                             tint = Color.White,
-                                                            modifier = Modifier.size(24.dp),
+                                                            modifier = Modifier.padding(end = 18.dp).size(24.dp),
                                                         )
                                                     }
                                                 }
@@ -2667,7 +2673,7 @@ fun PlayerScreen(
                                                         showLyrics = showActiveLyrics,
                                                         textColor = textBackgroundColor,
                                                         isCasting = castState.isConnected,
-                                                        isBuffering = castState.isBuffering,
+                                                        isBuffering = isPlaybackLoading || castState.isBuffering,
                                                         hasBackground = usesFullscreenThumbnail || canvasMinimalUi,
                                                         aboveArtwork = activeLyricsAboveArtwork,
                                                         fillHeight = activeLyricsFillHeight,
@@ -3336,7 +3342,7 @@ fun PlayerScreen(
                                                     isLoading = uiState.isLyricsLoading,
                                                     textColor = Color.White,
                                                     isCasting = castState.isConnected,
-                                                    isBuffering = castState.isBuffering,
+                                                    isBuffering = isPlaybackLoading || castState.isBuffering,
                                                     userScrollEnabled = false,
                                                     modifier = Modifier.fillMaxSize(),
                                                 )

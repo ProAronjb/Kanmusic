@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
@@ -257,14 +259,19 @@ fun HistoryContent(
             CollapsingTopAppBar(
                 title = stringResource(Res.string.history),
                 navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.tvFocusHighlight(CircleShape),
-                        shapes = IconButtonDefaults.shapes(),
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(width = 68.dp, height = 60.dp)
+                                .zIndex(25f)
+                                .tvFocusHighlight(CircleShape)
+                                .clickable(onClick = onNavigateBack),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
                         Icon(
                             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.back),
+                            modifier = Modifier.padding(start = 16.dp).size(24.dp),
                         )
                     }
                 },

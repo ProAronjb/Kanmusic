@@ -171,7 +171,11 @@ private fun EqualizerProfileDialog(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(56.dp),
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
                     }
                 }

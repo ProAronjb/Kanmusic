@@ -404,7 +404,14 @@ internal class IosPlaybackCapture(
         val job =
             scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 try {
-                    val (mimeType, size) = playbackInformation()
+                    val knownSize = currentResource.value.contentLengthBytes?.takeIf { !remuxOpus && it > 0L }
+                    val knownMime = currentResource.value.mimeType?.takeIf { !remuxOpus && it.isNotBlank() }
+                    val (mimeType, size) =
+                        if (knownSize != null && knownMime != null) {
+                            knownMime to knownSize
+                        } else {
+                            playbackInformation()
+                        }
                     val contentType = mimeType?.substringBefore(';')?.let { mime -> UTType.typeWithMIMEType(mime)?.identifier }
                     var offset = 0L
                     var end = 0L

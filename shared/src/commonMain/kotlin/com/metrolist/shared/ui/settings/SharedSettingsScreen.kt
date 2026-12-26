@@ -77,6 +77,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -405,23 +406,40 @@ private fun CompactSettingsHome(
                 title = host.title ?: stringResource(Res.string.settings).takeUnless { host.platform == SettingsPlatform.DESKTOP },
                 navigationIcon = {
                     if (host.platform != SettingsPlatform.DESKTOP) {
-                        IconButton(
-                            onClick = host.onClose,
+                        Box(
                             modifier =
-                                Modifier.focusProperties {
-                                    if (isTv) down = contentFocusRequester
-                                },
-                            shapes = IconButtonDefaults.shapes(),
+                                Modifier
+                                    .size(width = 68.dp, height = 60.dp)
+                                    .zIndex(25f)
+                                    .focusProperties {
+                                        if (isTv) down = contentFocusRequester
+                                    }.clickable(onClick = host.onClose),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                            Icon(
+                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(Res.string.back),
+                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                            )
                         }
                     }
                 },
                 actions = {
                     if (host.platform == SettingsPlatform.DESKTOP) {
                         PlaylistImportProgressIndicator()
-                        IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(width = 68.dp, height = 60.dp)
+                                    .zIndex(25f)
+                                    .clickable(onClick = host.onClose),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            Icon(
+                                MetrolistIcons.Default.Close,
+                                stringResource(Res.string.close),
+                                modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                            )
                         }
                     }
                 },
@@ -493,15 +511,21 @@ private fun CompactSettingsDetail(
             CollapsingTopAppBar(
                 title = page.title,
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
+                    Box(
                         modifier =
-                            Modifier.focusProperties {
-                                if (isTv) down = contentFocusRequester
-                            },
-                        shapes = IconButtonDefaults.shapes(),
+                            Modifier
+                                .size(width = 68.dp, height = 60.dp)
+                                .zIndex(25f)
+                                .focusProperties {
+                                    if (isTv) down = contentFocusRequester
+                                }.clickable(onClick = onBack),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                        Icon(
+                            MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(Res.string.back),
+                            modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                        )
                     }
                 },
                 actions = {

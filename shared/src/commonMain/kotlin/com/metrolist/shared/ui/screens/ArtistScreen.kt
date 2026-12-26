@@ -343,9 +343,19 @@ private fun ArtistScreenLayout(
             }
         }
         if (!hasContent && !isLoading && onBackClick != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
-                    Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+            Row(Modifier.fillMaxWidth().zIndex(25f), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(width = 68.dp, height = 60.dp)
+                            .clickable(onClick = onBackClick),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Icon(
+                        MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                        stringResource(Res.string.back),
+                        modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                    )
                 }
             }
         }
@@ -702,28 +712,57 @@ private fun ArtistScreenContent(
                 },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        IconButton(
-                            onClick = onBackClick,
-                            modifier = buttonModifier.size(48.dp).zIndex(10f),
-                            shapes = IconButtonDefaults.shapes(),
+                        Box(
+                            modifier =
+                                buttonModifier
+                                    .size(width = 68.dp, height = 60.dp)
+                                    .zIndex(25f)
+                                    .clickable(onClick = onBackClick),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back), tint = iconColor)
+                            Icon(
+                                MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                stringResource(Res.string.back),
+                                tint = iconColor,
+                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                            )
                         }
                     }
                 },
                 actions = {
                     if (onRefreshClick != null) {
-                        IconButton(onClick = onRefreshClick, modifier = buttonModifier.size(48.dp).zIndex(10f), shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.Outlined.Refresh, stringResource(Res.string.artist_refresh), tint = iconColor)
+                        Box(
+                            modifier =
+                                buttonModifier
+                                    .size(width = 56.dp, height = 60.dp)
+                                    .zIndex(25f)
+                                    .clickable(onClick = onRefreshClick),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                MetrolistIcons.Outlined.Refresh,
+                                stringResource(Res.string.artist_refresh),
+                                tint = iconColor,
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
                     }
                     if (barMenuClick != null) {
-                        IconButton(
-                            onClick = barMenuClick,
-                            modifier = buttonModifier.size(48.dp).zIndex(10f).navigationPopupSource(),
-                            shapes = IconButtonDefaults.shapes(),
+                        Box(
+                            modifier =
+                                buttonModifier
+                                    .size(width = 68.dp, height = 60.dp)
+                                    .zIndex(25f)
+                                    .navigationPopupSource()
+                                    .clickable(onClick = barMenuClick),
+                            contentAlignment = Alignment.CenterEnd,
                         ) {
-                            Icon(MetrolistIcons.Filled.MoreHoriz, stringResource(Res.string.artist_actions), tint = iconColor)
+                            Icon(
+                                MetrolistIcons.Filled.MoreHoriz,
+                                stringResource(Res.string.artist_actions),
+                                tint = iconColor,
+                                modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                            )
                         }
                     }
                 },

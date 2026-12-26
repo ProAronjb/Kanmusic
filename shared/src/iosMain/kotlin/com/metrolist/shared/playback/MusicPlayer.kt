@@ -122,6 +122,7 @@ import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeErrorKey
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemNewAccessLogEntryNotification
 import platform.AVFoundation.AVPlayerItemNewErrorLogEntryNotification
+import platform.AVFoundation.AVPlayerItemPlaybackStalledNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerItemTimeJumpedNotification
@@ -143,7 +144,6 @@ import platform.AVFoundation.forwardPlaybackEndTime
 import platform.AVFoundation.loadedTimeRanges
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
-import platform.AVFoundation.playImmediatelyAtRate
 import platform.AVFoundation.preferredForwardBufferDuration
 import platform.AVFoundation.prerollAtRate
 import platform.AVFoundation.preventsDisplaySleepDuringVideoPlayback
@@ -392,6 +392,7 @@ class MusicPlayer internal constructor(
     private var wasPlayingBeforeInterruption = false
     private var pendingInterruptionRecovery = false
     private var audioSessionInterrupted = false
+    private var audioSessionActive = false
     private var audioSessionEventGeneration = 0L
     private var bluetoothOutputs = emptySet<String>()
     private val pauseOnMute = PauseOnMuteController()
@@ -770,7 +771,7 @@ class MusicPlayer internal constructor(
                                 }
                             }
                         }
-                        if (isRendering && !startupPlayingLogged) {
+                        if (currentItem.status == AVPlayerItemStatusReadyToPlay && isRendering && !startupPlayingLogged) {
                             startupPlayingLogged = true
                             startupLastWaitReason = null
                             startupMark?.let { mark ->
@@ -781,7 +782,12 @@ class MusicPlayer internal constructor(
                                     details = mapOf("elapsedMs" to mark.elapsedNow().inWholeMilliseconds.toString()),
                                 )
                             }
-                        } else if (!startupPlayingLogged && activePlayer.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate) {
+                        } else if (!startupPlayingLogged &&
+                            (
+                                activePlayer.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate ||
+                                    currentItem.status != AVPlayerItemStatusReadyToPlay
+                            )
+                        ) {
                             val waitReason = activePlayer.reasonForWaitingToPlay ?: "unknown"
                             if (waitReason != startupLastWaitReason) {
                                 startupLastWaitReason = waitReason
@@ -820,7 +826,8 @@ class MusicPlayer internal constructor(
                                 }
                         }
                         _bufferedPosition.value = loadedPlaybackBufferEndMs(currentMs, durationMs, loadedRanges)
-                        if (currentSec != null && !isResourceReloadSeekPending && !isPositionSeekPending) {
+                        val itemReadyAndActive = currentItem.status == AVPlayerItemStatusReadyToPlay && (isRendering || !wantsPlayback)
+                        if (currentSec != null && !isResourceReloadSeekPending && !isPositionSeekPending && itemReadyAndActive) {
                             _currentPosition.value = currentMs.coerceAtMost(_duration.value.takeIf { it > 0L } ?: Long.MAX_VALUE)
                             if (bridgeOverlap?.let { currentMs >= it.endMs } == true) finishBridgeOverlap(currentMs)
                             skipDetectedSilence(currentMs)
@@ -888,14 +895,17 @@ class MusicPlayer internal constructor(
     private fun newPlayer(): AVPlayer =
         AVQueuePlayer().apply {
             actionAtItemEnd = AVPlayerActionAtItemEndPause
-            automaticallyWaitsToMinimizeStalling = false
+            automaticallyWaitsToMinimizeStalling = true
             preventsDisplaySleepDuringVideoPlayback = false
             // External playback hands the stream to the AirPlay receiver, which plays it silently. The phone must render it.
             allowsExternalPlayback = false
         }
 
     private fun startPlaybackImmediately(target: AVPlayer = player) {
-        target.playImmediatelyAtRate(_playbackSpeed.value)
+        target.play()
+        if (_playbackSpeed.value != 1f) {
+            target.rate = _playbackSpeed.value
+        }
     }
 
     private fun audioTimePitchAlgorithm(speed: Float) =
@@ -975,9 +985,13 @@ class MusicPlayer internal constructor(
                     session.setCategory(AVAudioSessionCategoryPlayback, error = null)
                 }
                 if (activate) {
+                    val alreadyActive = audioSessionActive && !audioSessionInterrupted && session.category == AVAudioSessionCategoryPlayback
                     audioSessionInterrupted = false
-                    activateAudioSession()
-                    logAudioSession("iOS audio session activated")
+                    if (!alreadyActive) {
+                        activateAudioSession()
+                        audioSessionActive = true
+                        logAudioSession("iOS audio session activated")
+                    }
                 }
             }
     }
@@ -1032,8 +1046,14 @@ class MusicPlayer internal constructor(
                 val typeNumber = userInfo[AVAudioSessionInterruptionTypeKey] as? NSNumber ?: return@addObserverForName
                 if (isDeviceConnectFollower()) {
                     when (typeNumber.unsignedLongValue) {
-                        AVAudioSessionInterruptionTypeBegan -> audioSessionInterrupted = true
-                        AVAudioSessionInterruptionTypeEnded -> audioSessionInterrupted = false
+                        AVAudioSessionInterruptionTypeBegan -> {
+                            audioSessionInterrupted = true
+                            audioSessionActive = false
+                        }
+                        AVAudioSessionInterruptionTypeEnded -> {
+                            audioSessionInterrupted = false
+                            audioSessionActive = false
+                        }
                     }
                     wasPlayingBeforeInterruption = false
                     pendingInterruptionRecovery = false
@@ -1272,7 +1292,21 @@ class MusicPlayer internal constructor(
             loadNowPlayingArtwork(song)
         }
 
-        val capture = if (reusablePrepared != null) reusablePrepared.capture else resource?.let { playbackCache?.acquire(it) }
+        val useDirectUrlAsset =
+            !Settings.shared.songCacheEnabled &&
+                resource != null &&
+                resource.isDirectFile &&
+                !resource.isSabr &&
+                !resource.requireBoundedRange &&
+                !resource.isWebmOpus() &&
+                !song.isLocal &&
+                (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true))
+        val capture =
+            when {
+                reusablePrepared != null -> reusablePrepared.capture
+                useDirectUrlAsset -> null
+                else -> resource?.let { playbackCache?.acquire(it) }
+            }
         if (resource != null && resource.requiresIosAudioCapture && capture == null) {
             audioCaptureFailure = IosAudioCaptureFailure(resource, if (preservePlaybackInstance) wasPlaying else startPlaying)
             val fallback = resourceReloadFallback
@@ -1290,7 +1324,7 @@ class MusicPlayer internal constructor(
                 options = headers.takeIf { it.isNotEmpty() }?.let { mapOf("AVURLAssetHTTPHeaderFieldsKey" to it) },
             )
         val playerItem = reusablePrepared?.item ?: AVPlayerItem(asset = asset)
-        playerItem.preferredForwardBufferDuration = 1.5
+        playerItem.preferredForwardBufferDuration = 0.0
         playerItem.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
         if (!preservePlaybackInstance) {
             val mark = TimeSource.Monotonic.markNow()
@@ -1299,7 +1333,12 @@ class MusicPlayer internal constructor(
             startupReadyLogged = false
             startupPlayingLogged = false
             startupLastWaitReason = null
-            val deliveryMode = if (capture != null) "resourceLoader" else "directAVURLAsset"
+            val deliveryMode =
+                when {
+                    capture != null -> "resourceLoader"
+                    useDirectUrlAsset -> "directUrlAsset"
+                    else -> "directAVURLAsset"
+                }
             capture?.onFirstBytesDelivered = { offset, length ->
                 PlaybackEventLog.debug(
                     PlaybackEventKind.PLAYER,
@@ -1899,7 +1938,7 @@ class MusicPlayer internal constructor(
                     },
             )
         val item = AVPlayerItem(asset = asset)
-        item.preferredForwardBufferDuration = 1.5
+        item.preferredForwardBufferDuration = 0.0
         item.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
         val nextPlayer =
             newPlayer().apply {
@@ -2399,7 +2438,7 @@ class MusicPlayer internal constructor(
         val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(bridge.path), options = null)
         val item =
             bridge.item ?: AVPlayerItem(asset = asset).also { created ->
-                created.preferredForwardBufferDuration = 1.5
+                created.preferredForwardBufferDuration = 0.0
                 created.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
                 bridge.item = created
                 bridge.nextSwitchMs =
@@ -3165,6 +3204,17 @@ class MusicPlayer internal constructor(
                     queue = NSOperationQueue.mainQueue,
                 ) { if (player.currentItem == playerItem) sampleChanges.trySend(Unit) }
         }
+        itemStateObserverTokens +=
+            NSNotificationCenter.defaultCenter.addObserverForName(
+                name = AVPlayerItemPlaybackStalledNotification,
+                `object` = playerItem,
+                queue = NSOperationQueue.mainQueue,
+            ) {
+                if (player.currentItem == playerItem && wantsPlayback && !audioSessionInterrupted) {
+                    sampleChanges.trySend(Unit)
+                    startPlaybackImmediately(player)
+                }
+            }
         sampleChanges.trySend(Unit)
         endObserverToken =
             NSNotificationCenter.defaultCenter.addObserverForName(
