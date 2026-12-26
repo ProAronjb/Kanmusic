@@ -192,6 +192,8 @@ import com.metrolist.shared.constants.PlayerActionsAtBottomKey
 import com.metrolist.shared.constants.PlayerConfigRemoteEtagKey
 import com.metrolist.shared.constants.PlayerConfigRemoteSourceUrlKey
 import com.metrolist.shared.constants.PlaylistCollectionSortingsKey
+import com.metrolist.shared.constants.LastUsedPlaylistIdKey
+import com.metrolist.shared.constants.LastUsedPlaylistNameKey
 import com.metrolist.shared.constants.PlaylistEditLockKey
 import com.metrolist.shared.constants.PlaylistPickerSortDirectionKey
 import com.metrolist.shared.constants.PlaylistPickerSortKey
@@ -995,6 +997,8 @@ class Settings(
     var playlistPickerSort by preference(PlaylistPickerSortKey, PlaylistPickerSort.LIBRARY)
     var playlistPickerSortDirection by preference(PlaylistPickerSortDirectionKey, SortDirection.ASCENDING)
     var playlistEditLock by preference(PlaylistEditLockKey, true)
+    var lastUsedPlaylistId by preference(LastUsedPlaylistIdKey, "")
+    var lastUsedPlaylistName by preference(LastUsedPlaylistNameKey, "")
     var playlistSongSort by preference(PlaylistSongSort.ORIGINAL)
     var playlistSongSortDirection by preference(SortDirection.ASCENDING)
     var likedSongSort by preference(LikedSongSortKey, PlaylistSongSort.DATE_ADDED)

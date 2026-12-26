@@ -107,6 +107,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
@@ -139,6 +140,7 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.calculating
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.clear
+import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.continue_playback_message
 import com.metrolist.shared.generated.resources.continue_playback_title
 import com.metrolist.shared.generated.resources.device_language
@@ -2219,7 +2221,7 @@ fun MobileApp(
                                 database,
                                 downloadSongs,
                                 removeDownloads,
-                                playlistWorkflow::select,
+                                playlistWorkflow::quickAddOrSelect,
                                 listenTogetherManager,
                                 touchExplorationEnabled,
                                 lyricsShareAction,
@@ -2399,6 +2401,69 @@ fun MobileApp(
                                     .zIndex(100f),
                         ) { snackbarData ->
                             DynamicNotificationPill(snackbarData)
+                        }
+                        val savedToast = playlistWorkflow.savedToast
+                        LaunchedEffect(savedToast?.nonce) {
+                            if (savedToast != null) {
+                                delay(4_000L)
+                                playlistWorkflow.dismissSavedToast()
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = savedToast != null,
+                            enter = fadeIn() + slideInVertically { it / 2 },
+                            exit = fadeOut() + slideOutVertically { it / 2 },
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                                    .padding(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        bottom = if (showPlayer) 96.dp else 132.dp,
+                                    ).zIndex(40f),
+                        ) {
+                            savedToast?.let { toast ->
+                                Row(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .background(Color(0xFFF5F5F5), RoundedCornerShape(12.dp))
+                                            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = "Saved to ${toast.playlistName}",
+                                        color = Color(0xFF111111),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(
+                                        onClick = { playlistWorkflow.redirectFromToast(toast) },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    ) {
+                                        Text(
+                                            text = "Change",
+                                            color = Color(0xFF0A66C2),
+                                            style = MaterialTheme.typography.labelLarge,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { playlistWorkflow.dismissSavedToast() },
+                                        modifier = Modifier.size(44.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = MetrolistIcons.Outlined.Close,
+                                            contentDescription = stringResource(Res.string.close),
+                                            tint = Color(0xFF111111),
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

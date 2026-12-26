@@ -289,6 +289,8 @@ val PlaylistPickerSortKey = "playlistPickerSort"
 val PlaylistPickerSortDirectionKey = "playlistPickerSortDirection"
 val CollectionCoversKey = "collectionCoversJson"
 val PlaylistEditLockKey = "playlistEditLock"
+val LastUsedPlaylistIdKey = "lastUsedPlaylistId"
+val LastUsedPlaylistNameKey = "lastUsedPlaylistName"
 val PlaylistSongSortingsKey = "playlistSongSortingsJson"
 val PlaylistCollectionSortingsKey = "playlistCollectionSortingsJson"
 

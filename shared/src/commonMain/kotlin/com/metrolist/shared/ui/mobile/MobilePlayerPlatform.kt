@@ -304,7 +304,6 @@ internal class MobilePlayerPlatform(
                                     },
                                     showDescription = false,
                                 ),
-                                tempoPitchMenuAction(varispeed = Settings.shared.varispeed) { showTempoPitch = true },
                                 playerSession?.takeIf { canUseSleepTimer }?.let {
                                     PlayerMenuAction(
                                         icon = MetrolistIcons.Outlined.Bedtime,

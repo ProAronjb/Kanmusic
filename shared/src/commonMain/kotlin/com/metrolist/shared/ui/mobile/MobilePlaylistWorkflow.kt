@@ -16,6 +16,7 @@ import com.metrolist.shared.playlist.PlaylistSave
 import com.metrolist.shared.playlist.createStoredLocalPlaylist
 import com.metrolist.shared.playlist.createStoredPlaylist
 import com.metrolist.shared.playlist.removeSongFromStoredPlaylist
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.PlaylistDuplicatePrompt
 import kotlinx.coroutines.CancellationException
@@ -23,6 +24,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+
+internal data class PlaylistSavedToast(
+    val song: SongItem,
+    val playlistId: String,
+    val playlistName: String,
+    val nonce: Long = 0L,
+)
 
 internal class MobilePlaylistWorkflow(
     private val database: MusicDatabase,
@@ -46,6 +54,66 @@ internal class MobilePlaylistWorkflow(
         private set
     var selectedPlaylists by mutableStateOf<List<PlaylistEntity>>(emptyList())
         private set
+    private var redirectFromPlaylistId: String? = null
+    private var toastNonce = 0L
+    var savedToast by mutableStateOf<PlaylistSavedToast?>(null)
+        private set
+
+    fun dismissSavedToast() {
+        savedToast = null
+    }
+
+    private fun showSavedToast(
+        song: SongItem,
+        playlistId: String,
+        playlistName: String,
+    ) {
+        savedToast = PlaylistSavedToast(song, playlistId, playlistName, ++toastNonce)
+    }
+
+    fun redirectFromToast(toast: PlaylistSavedToast) {
+        dismissSavedToast()
+        if (busy) return
+        redirectFromPlaylistId = toast.playlistId
+        select(listOf(toast.song))
+    }
+
+    fun quickAddOrSelect(songs: List<SongItem>) {
+        if (busy || songs.isEmpty()) return
+        val singleSong = songs.singleOrNull()
+        val lastId = Settings.shared.lastUsedPlaylistId.takeIf { it.isNotBlank() }
+        if (singleSong == null || lastId == null) {
+            redirectFromPlaylistId = null
+            select(songs)
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                val playlist = database.dao().findPlaylistEntity(lastId)
+                if (playlist != null && playlist.isEditable) {
+                    val dest = PlaylistDestination(playlist.id, playlist.name, playlist.isLocal || playlist.browseId == null)
+                    val submit = PlaylistSave(database).prepare(listOf(dest), listOf(singleSong), prompt::choose)
+                    submit()
+                    Settings.shared.lastUsedPlaylistId = dest.id
+                    Settings.shared.lastUsedPlaylistName = dest.name
+                    showSavedToast(singleSong, dest.id, dest.name)
+                } else {
+                    busy = false
+                    redirectFromPlaylistId = null
+                    select(listOf(singleSong))
+                }
+            } catch (error: CancellationException) {
+                currentCoroutineContext().ensureActive()
+            } catch (_: Exception) {
+                busy = false
+                redirectFromPlaylistId = null
+                select(listOf(singleSong))
+            } finally {
+                busy = false
+            }
+        }
+    }
 
     // Local playlists that already contain a single chosen song. They show as checked, and unchecking one removes the song.
     private var removable by mutableStateOf<List<PlaylistEntity>>(emptyList())
@@ -77,6 +145,7 @@ internal class MobilePlaylistWorkflow(
     fun dismissSong() {
         if (!busy) {
             songs = emptyList()
+            redirectFromPlaylistId = null
             failed = false
         }
     }
@@ -181,10 +250,24 @@ internal class MobilePlaylistWorkflow(
         failed = failedIds.isNotEmpty()
         try {
             val destinations = selectedPlaylists.map { PlaylistDestination(it.id, it.name, it.isLocal || it.browseId == null) }
+            val previousId = redirectFromPlaylistId
+            val singleSong = songs.singleOrNull()
             val submit = save.prepare(destinations, songs, prompt::choose)
             if (applyRemovals) removeDeselected()
             if (!applyRemovals || failedIds.isEmpty()) {
-                if (destinations.isNotEmpty()) submit()
+                if (destinations.isNotEmpty()) {
+                    if (previousId != null && singleSong != null && destinations.any { it.id != previousId }) {
+                        removeSongFromStoredPlaylist(database, GlobalYouTubeRepository.instance, previousId, singleSong)
+                    }
+                    submit()
+                    val lastDest = destinations.last()
+                    Settings.shared.lastUsedPlaylistId = lastDest.id
+                    Settings.shared.lastUsedPlaylistName = lastDest.name
+                    if (singleSong != null) {
+                        showSavedToast(singleSong, lastDest.id, lastDest.name)
+                    }
+                }
+                redirectFromPlaylistId = null
                 selectedPlaylists = emptyList()
                 if (removals.isEmpty()) songs = emptyList()
             }

@@ -215,7 +215,7 @@ fun songMediaMenuModel(
 ): MediaMenuModel {
     val unlikeLabel = stringResource(Res.string.unlike)
     val libraryAction =
-        if (showLibraryAction && SongLibraryState.canToggle(song)) {
+        if (showLibraryAction && !isPlayerMenu && SongLibraryState.canToggle(song)) {
             val inLibrary = SongLibraryState.isInLibraryAsState(song)
             action(
                 if (inLibrary) MetrolistIcons.Outlined.LibraryMusic else MetrolistIcons.Outlined.LibraryAdd,
