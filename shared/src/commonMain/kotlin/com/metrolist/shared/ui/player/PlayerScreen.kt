@@ -2102,6 +2102,7 @@ fun PlayerScreen(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
+                                            .zIndex(10f)
                                             .padding(top = 8.dp, bottom = 10.dp)
                                             .pointerInput(Unit) {
                                                 detectVerticalDragGestures(
@@ -2575,7 +2576,7 @@ fun PlayerScreen(
                                                                 hapticManager.perform(HapticEvent.PRESS)
                                                                 onTopCollapse()
                                                             },
-                                                            modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
+                                                            modifier = Modifier.align(Alignment.CenterStart).size(48.dp).zIndex(10f),
                                                         ) {
                                                             Icon(
                                                                 imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
@@ -3359,7 +3360,7 @@ fun PlayerScreen(
                                         val primaryArtistId = primaryArtist.id
                                         LaunchedEffect(primaryArtistId, isPlaying, isPlaybackLoading) {
                                             if (primaryArtistId != null && artistCardCache[primaryArtistId] == null) {
-                                                if (!isPlaying || isPlaybackLoading) delay(1500L) else delay(600L)
+                                                if (!isPlaying || isPlaybackLoading) delay(2000L) else delay(700L)
                                                 runCatching {
                                                     val page = GlobalYouTube.repository.getArtist(primaryArtistId)
                                                     val headerArtist = page.sections["header"]?.firstOrNull() as? ArtistItem

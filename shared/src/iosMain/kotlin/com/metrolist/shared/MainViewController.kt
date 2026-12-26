@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.ImageLoader
+import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.memory.MemoryCache
@@ -251,7 +252,7 @@ private fun MetrolistIOSContent() {
                 musicVideoResolver = koin.get(),
             )
         }
-    IosDiscordPresenceEffect(playbackController.state, player.playbackSpeed, playbackController.externalReportingEnabled)
+    // Discord Rich Presence disabled on Kanyon Play to save background resources.
     DisposableEffect(playbackController, player, database, appScope) {
         IosWidgets.bind(playbackController, player, database, appScope)
         onDispose { IosWidgets.unbind() }
@@ -312,8 +313,6 @@ private fun MetrolistIOSContent() {
     LaunchedEffect(deviceConnectManager, listenTogetherManager, credentialsPending) {
         if (credentialsPending) return@LaunchedEffect
         if (credentialsPendingAtCreation) listenTogetherManager.restoreAfterCredentialRecovery()
-        deviceConnectManager.restoreIfEnabled(Unit)
-        deviceConnectManager.refreshPairingState()
     }
     LaunchedEffect(deviceConnectManager, listenTogetherManager) {
         combine(
@@ -335,6 +334,13 @@ private fun MetrolistIOSContent() {
     val pendingPlaylistLink by PendingPlaylistImport.url.collectAsState()
     LaunchedEffect(pendingPlaylistLink) { if (pendingPlaylistLink != null) showPlaylistImporter = true }
     val storageUsage by downloadManager.storageUsageUpdates.collectAsState()
+    var imageCacheBytes by remember { mutableStateOf(0L) }
+    LaunchedEffect(storageUsage) {
+        imageCacheBytes =
+            withContext(Dispatchers.IO) {
+                SingletonImageLoader.get(PlatformContext.INSTANCE).diskCache?.size ?: 0L
+            }
+    }
     val cleanupSession by rememberUpdatedState {
         if (!sessionClosed) {
             CoroutineScope(Dispatchers.Main).launch {
@@ -573,11 +579,6 @@ private fun MetrolistIOSContent() {
         } else if (showMobileApp) {
             LifecycleResumeEffect(player) {
                 player.setUiObserving(true)
-                appScope.launch {
-                    deviceConnectManager.restoreIfEnabled(Unit)
-                    deviceConnectManager.refreshPairingState()
-                    if (deviceConnectManager.state.value.enabled) deviceConnectManager.rescan()
-                }
                 onPauseOrDispose { player.setUiObserving(false) }
             }
             DisposableEffect(Unit) {
@@ -650,7 +651,7 @@ private fun MetrolistIOSContent() {
                     contentLanguageChoices = localeChoices.first,
                     contentCountryChoices = localeChoices.second,
                     appLanguageChoices = localeChoices.first,
-                    storageTotalBytes = storageUsage?.totalBytes,
+                    storageTotalBytes = storageUsage?.let { it.totalBytes + imageCacheBytes },
                     storageFreeBytes = storageUsage?.freeBytes,
                     onRemoveDownloads = { ids -> appScope.async { ids.count { downloadManager.removeDownload(it) } }.await() },
                     onDownloadSongs = { songs -> appScope.async { downloadManager.downloadAll(songs) }.await() },
@@ -835,7 +836,7 @@ internal fun configureIosImageLoader() {
                             NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull() as? String,
                         ).toPath() /
                             "coil3_disk_cache",
-                        Settings.shared.maxImageCacheSize * 1024L * 1024L,
+                        minOf(Settings.shared.maxImageCacheSize, 64).coerceAtLeast(1) * 1024L * 1024L,
                     )
                 }.build()
         imageLoader

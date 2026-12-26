@@ -266,6 +266,7 @@ class LibraryViewModel(
     val contentMatchedSongs: StateFlow<List<SongItem>> = _contentMatchedSongs.asStateFlow()
     private var hasRefreshedAfterHomeLoaded = false
     private var refreshInProgress = false
+    private var lastRefreshStartedAtMs = 0L
     private var countResolutionJob: Job? = null
     private var syncRetryJob: Job? = null
     private var pendingRefresh = false
@@ -544,11 +545,16 @@ class LibraryViewModel(
             if (force || accountChanged) pendingRefresh = true
             return
         }
+        val nowMs = Clock.System.now().toEpochMilliseconds()
+        if (!accountChanged && lastRefreshStartedAtMs > 0L && nowMs - lastRefreshStartedAtMs < 1_500L) {
+            return
+        }
         if (!force && !accountChanged && Settings.shared.lastLibraryRefreshAccount == accountKey &&
-            !shouldRefreshLibrary(Clock.System.now().toEpochMilliseconds(), Settings.shared.lastLibraryRefreshEpoch)
+            !shouldRefreshLibrary(nowMs, Settings.shared.lastLibraryRefreshEpoch)
         ) {
             return
         }
+        lastRefreshStartedAtMs = nowMs
         refreshInProgress = true
         val generation = ++refreshGeneration
 

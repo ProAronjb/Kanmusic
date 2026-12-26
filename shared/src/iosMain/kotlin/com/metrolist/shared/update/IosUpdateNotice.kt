@@ -35,7 +35,12 @@ private const val CHECK_INTERVAL_MS = 60 * 60 * 1_000L
 /** iOS installs come from sideloading tools, so the app only points to the new release, once per version. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun IosUpdateNotice() {
+internal fun IosUpdateNotice() = Unit
+
+@Suppress("unused")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun IosUpdateNoticeDisabled() {
     var release by remember { mutableStateOf<LatestRelease?>(null) }
     LaunchedEffect(Unit) {
         val settings = Settings.shared

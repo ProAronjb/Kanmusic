@@ -115,7 +115,7 @@ fun AccountMenu(
     onNavigateToHistory: (() -> Unit)? = null,
     isLoggingOut: Boolean = false,
     showStatistics: Boolean = true,
-    showIntegrations: Boolean = true,
+    showIntegrations: Boolean = false,
     alignToAnchorEnd: Boolean = false,
     menuMaxWidth: Dp = 360.dp,
     initialFocusRequester: FocusRequester? = null,
@@ -231,7 +231,7 @@ internal fun AccountMenuContent(
     onNavigateToHistory: (() -> Unit)? = null,
     isLoggingOut: Boolean = false,
     showStatistics: Boolean = true,
-    showIntegrations: Boolean = true,
+    showIntegrations: Boolean = false,
     modifier: Modifier = Modifier,
     initialFocusRequester: FocusRequester? = null,
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
@@ -380,12 +380,6 @@ internal fun AccountMenuContent(
                 modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = copyDiagnostics).padding(12.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = colorScheme.primary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                stringResource(Res.string.account_menu_license),
-                style = MaterialTheme.typography.bodySmall,
-                color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }

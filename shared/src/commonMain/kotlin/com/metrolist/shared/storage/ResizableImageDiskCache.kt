@@ -5,12 +5,14 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import okio.Path
 
+private const val MAX_IMAGE_DISK_CACHE_BYTES = 64L * 1024L * 1024L
+
 class ResizableImageDiskCache(
     override val directory: Path,
     maxSizeBytes: Long,
 ) : DiskCache {
     private val lock = SynchronizedObject()
-    private var requestedSize = maxSizeBytes.also { require(it >= 0) }
+    private var requestedSize = maxSizeBytes.coerceIn(0L, MAX_IMAGE_DISK_CACHE_BYTES)
     private var activeHandles = 0
     private var closed = false
     private var delegate = createCache()
@@ -36,7 +38,7 @@ class ResizableImageDiskCache(
         synchronized(lock) {
             require(maxSizeBytes >= 0)
             check(!closed)
-            requestedSize = maxSizeBytes
+            requestedSize = maxSizeBytes.coerceIn(0L, MAX_IMAGE_DISK_CACHE_BYTES)
             applyPendingSize()
         }
 

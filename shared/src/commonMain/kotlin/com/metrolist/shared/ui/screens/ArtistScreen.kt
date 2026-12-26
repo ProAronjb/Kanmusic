@@ -117,6 +117,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.metrolist.shared.constants.CarouselItemCornerRadius
 import com.metrolist.shared.constants.CarouselItemSize
 import com.metrolist.shared.constants.CarouselItemSpacing
@@ -701,21 +702,25 @@ private fun ArtistScreenContent(
                 },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        IconButton(onClick = onBackClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(
+                            onClick = onBackClick,
+                            modifier = buttonModifier.size(48.dp).zIndex(10f),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
                             Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back), tint = iconColor)
                         }
                     }
                 },
                 actions = {
                     if (onRefreshClick != null) {
-                        IconButton(onClick = onRefreshClick, modifier = buttonModifier, shapes = IconButtonDefaults.shapes()) {
+                        IconButton(onClick = onRefreshClick, modifier = buttonModifier.size(48.dp).zIndex(10f), shapes = IconButtonDefaults.shapes()) {
                             Icon(MetrolistIcons.Outlined.Refresh, stringResource(Res.string.artist_refresh), tint = iconColor)
                         }
                     }
                     if (barMenuClick != null) {
                         IconButton(
                             onClick = barMenuClick,
-                            modifier = buttonModifier.navigationPopupSource(),
+                            modifier = buttonModifier.size(48.dp).zIndex(10f).navigationPopupSource(),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(MetrolistIcons.Filled.MoreHoriz, stringResource(Res.string.artist_actions), tint = iconColor)
@@ -724,6 +729,7 @@ private fun ArtistScreenContent(
                 },
                 modifier =
                     Modifier
+                        .zIndex(10f)
                         .onGloballyPositioned { appBarBottom.floatValue = it.boundsInWindow().bottom }
                         .drawBehind { drawRect(surface, alpha = progress) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

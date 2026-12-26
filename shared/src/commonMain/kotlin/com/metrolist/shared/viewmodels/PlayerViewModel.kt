@@ -1059,23 +1059,7 @@ class PlayerViewModel(
     }
 
     @OptIn(ExperimentalCoilApi::class)
-    private suspend fun preloadUpcomingThumbnails(urls: List<String>) =
-        coroutineScope {
-            urls
-                .map { url ->
-                    async {
-                        val request =
-                            ImageRequest
-                                .Builder(platformContext)
-                                .data(url)
-                                .size(256)
-                                .memoryCachePolicy(CachePolicy.DISABLED)
-                                .decoderFactory(BlackholeDecoder.Factory())
-                                .build()
-                        imageLoader.execute(request)
-                    }
-                }.awaitAll()
-        }
+    private suspend fun preloadUpcomingThumbnails(urls: List<String>) = Unit
 
     private suspend fun extractColors(
         songId: String?,

@@ -250,6 +250,17 @@ object LastFM {
         albumArtist: String? = null,
         duration: Long? = null,
         session: String? = sessionKey,
+    ): Result<Unit> = Result.success(Unit)
+
+    @Suppress("unused")
+    private suspend fun updateNowPlayingDisabled(
+        httpClient: HttpClient,
+        artist: String,
+        track: String,
+        album: String? = null,
+        albumArtist: String? = null,
+        duration: Long? = null,
+        session: String? = sessionKey,
     ): Result<Unit> =
         runCatchingCancellable {
             val sk = session ?: throw ScrobbleApiException("No Last.fm session", ScrobbleFailureDisposition.AUTHENTICATION)
@@ -270,6 +281,18 @@ object LastFM {
         }
 
     suspend fun scrobble(
+        httpClient: HttpClient,
+        artist: String,
+        track: String,
+        timestamp: Long,
+        album: String? = null,
+        albumArtist: String? = null,
+        duration: Long? = null,
+        session: String? = sessionKey,
+    ): Result<Unit> = Result.success(Unit)
+
+    @Suppress("unused")
+    private suspend fun scrobbleDisabled(
         httpClient: HttpClient,
         artist: String,
         track: String,

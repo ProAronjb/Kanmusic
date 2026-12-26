@@ -802,7 +802,7 @@ class Settings(
 
     var songCacheEnabled by preference(true)
     var maxSongCacheSize by preference(1024)
-    var maxImageCacheSize by preference(512)
+    var maxImageCacheSize by preference(64)
     var audioCacheLocation by preference("INTERNAL")
     var downloadLocation by preference("INTERNAL")
     var customDownloadPath by preference("")
@@ -815,8 +815,8 @@ class Settings(
     var androidStorageAuditLocation by preference(AndroidStorageAuditLocationKey, "")
     var androidLastTrackedPlaylistSync by preference(AndroidLastTrackedPlaylistSyncKey, 0L)
 
-    var checkForUpdates by preference(true)
-    var updateNotifications by preference(true)
+    var checkForUpdates by preference(false)
+    var updateNotifications by preference(false)
     var updateChannel by preference("")
 
     /** Android only: name of the update install method (SYSTEM, ROOT or SHIZUKU). */
@@ -849,8 +849,8 @@ class Settings(
     var discordButton1Text by preference("Listen on YouTube Music")
     var discordButton1Url by preference("{song.url}")
     var discordButton2Enabled by preference(true)
-    var discordButton2Text by preference("Visit Metrolist")
-    var discordButton2Url by preference("https://github.com/MetrolistGroup/Metrolist")
+    var discordButton2Text by preference("Kanyon Play")
+    var discordButton2Url by preference("https://github.com/ProAronjb/Kanmusic")
     var discordUsername by preference("")
     var discordName by preference("")
     var discordAvatar by preference("")
