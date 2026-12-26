@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.components.FastEdgeTapBox
+
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -163,19 +165,19 @@ fun BrowseContent(
                 },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        Box(
+                        FastEdgeTapBox(
+                            onClick = onBackClick,
                             modifier =
                                 Modifier
                                     .size(width = 68.dp, height = 60.dp)
-                                    .zIndex(25f)
-                                    .focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester }
-                                    .clickable(onClick = onBackClick),
+                                    .focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
                             contentAlignment = Alignment.CenterStart,
+                            innerAlignmentPaddingStart = 8.dp,
                         ) {
                             Icon(
                                 MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                 stringResource(Res.string.back),
-                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }

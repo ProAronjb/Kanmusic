@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.components.FastEdgeTapBox
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -259,19 +261,19 @@ fun HistoryContent(
             CollapsingTopAppBar(
                 title = stringResource(Res.string.history),
                 navigationIcon = {
-                    Box(
+                    FastEdgeTapBox(
+                        onClick = onNavigateBack,
                         modifier =
                             Modifier
                                 .size(width = 68.dp, height = 60.dp)
-                                .zIndex(25f)
-                                .tvFocusHighlight(CircleShape)
-                                .clickable(onClick = onNavigateBack),
+                                .tvFocusHighlight(CircleShape),
                         contentAlignment = Alignment.CenterStart,
+                        innerAlignmentPaddingStart = 8.dp,
                     ) {
                         Icon(
                             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.back),
-                            modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 },

@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.components.FastEdgeTapBox
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -540,19 +542,19 @@ fun StatisticsScreen(
 
 @Composable
 private fun BackButton(onBack: () -> Unit) {
-    Box(
+    FastEdgeTapBox(
+        onClick = onBack,
         modifier =
             Modifier
                 .size(width = 68.dp, height = 60.dp)
-                .zIndex(25f)
-                .tvFocusHighlight(CircleShape)
-                .clickable(onClick = onBack),
+                .tvFocusHighlight(CircleShape),
         contentAlignment = Alignment.CenterStart,
+        innerAlignmentPaddingStart = 8.dp,
     ) {
         Icon(
             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
             stringResource(Res.string.back),
-            modifier = Modifier.padding(start = 16.dp).size(24.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }

@@ -42,6 +42,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -483,12 +485,53 @@ class LyricsRepository(
         // Without a source to search or a connection, nothing was looked up; keep what is saved and cache no miss.
         if (providers.isEmpty() || !isOnline()) return finalResult
 
-        for ((index, provider) in providers.withIndex()) {
-            currentCoroutineContext().ensureActive()
-            if (bestTimingKind >= preferredTiming && index >= bestProviderIndex) continue
-            val fetch = fetchProviderLyrics(lookupVideoId, title, artist, duration, album, provider, isVideoContext = isVideoContext)
-            acceptFetch(fetch, index)
-            if (bestTimingKind >= preferredTiming && index >= bestProviderIndex) break
+        // Race enabled providers concurrently with a per-provider timeout so one hanging host never stalls lyrics for ~60s.
+        coroutineScope {
+            val results = Channel<Pair<Int, ProviderLyricsFetch>>(capacity = Channel.UNLIMITED)
+            val fetchJobs =
+                providers.mapIndexed { index, provider ->
+                    launch {
+                        val fetch =
+                            fetchProviderLyrics(
+                                lookupVideoId,
+                                title,
+                                artist,
+                                duration,
+                                album,
+                                provider,
+                                isVideoContext = isVideoContext,
+                            )
+                        results.trySend(index to fetch)
+                    }
+                }
+            var remaining = fetchJobs.size
+            var graceStartMs: Long? = null
+            try {
+                while (remaining > 0) {
+                    currentCoroutineContext().ensureActive()
+                    val receiveTimeout =
+                        graceStartMs?.let { start ->
+                            (LYRICS_GRACE_WINDOW_MS - (nowMs() - start)).coerceAtLeast(1L)
+                        }
+                    val item =
+                        if (receiveTimeout != null) {
+                            withTimeoutOrNull(receiveTimeout.milliseconds) { results.receive() }
+                        } else {
+                            results.receive()
+                        }
+                    if (item == null) break
+                    remaining--
+                    val (index, fetch) = item
+                    acceptFetch(fetch, index)
+                    if (bestTimingKind >= preferredTiming && bestProviderIndex == 0) break
+                    if (finalResult != null && graceStartMs == null) {
+                        graceStartMs = nowMs()
+                    }
+                }
+            } finally {
+                fetchJobs.forEach { it.cancel() }
+                results.close()
+            }
         }
 
         val selectedResult = finalResult
@@ -1719,7 +1762,8 @@ class LyricsRepository(
         const val AI_TRANSLATION_CACHE_VERSION = "v6"
         val LEGACY_AI_TRANSLATION_CACHE_VERSIONS = listOf("v2", "v3", "v4", "v5")
         const val SYNCED_TRANSLATION_PREFIX = "METROLIST_TRANSLATION_V2:"
-        const val PROVIDER_TIMEOUT_MS = 10_000L
+        const val PROVIDER_TIMEOUT_MS = 6_000L
+        const val LYRICS_GRACE_WINDOW_MS = 1_500L
         const val PROVIDER_RESULTS_CONCURRENCY = 12
         const val NEGATIVE_CACHE_TTL_MS = 7 * 24 * 60 * 60_000L
     }

@@ -293,8 +293,8 @@ class ClientHealthTracker(
         const val MAX_CONSECUTIVE_FAILURES = 5
         const val FAILURE_PENALTY = 18
         const val COOLDOWN_PENALTY = 1_000
-        const val FAILURES_BEFORE_COOLDOWN = 2
-        const val DEFAULT_COOLDOWN_MS = 2 * 60 * 1000L
+        const val FAILURES_BEFORE_COOLDOWN = 3
+        const val DEFAULT_COOLDOWN_MS = 30_000L
         const val FORBIDDEN_COOLDOWN_MS = 10 * 60 * 1000L
         const val MAX_PERSISTED_ENTRIES = 128
     }

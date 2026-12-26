@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.components.FastEdgeTapBox
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -151,18 +153,16 @@ fun AboutScreen(
                 CollapsingTopAppBar(
                     title = text.title,
                     navigationIcon = {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(width = 68.dp, height = 60.dp)
-                                    .zIndex(25f)
-                                    .clickable(onClick = onNavigateBack),
+                        FastEdgeTapBox(
+                            onClick = onNavigateBack,
+                            modifier = Modifier.size(width = 68.dp, height = 60.dp),
                             contentAlignment = Alignment.CenterStart,
+                            innerAlignmentPaddingStart = 8.dp,
                         ) {
                             Icon(
                                 MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(Res.string.back),
-                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     },

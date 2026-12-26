@@ -192,6 +192,7 @@ import platform.MediaPlayer.MPRemoteCommand
 import platform.MediaPlayer.MPRemoteCommandCenter
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusCommandFailed
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
+import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
 import platform.UIKit.UIImage
 import platform.darwin.NSObjectProtocol
 import kotlin.coroutines.resume
@@ -401,6 +402,7 @@ class MusicPlayer internal constructor(
     private var failObserverToken: NSObjectProtocol? = null
     private var interruptionObserverToken: NSObjectProtocol? = null
     private var routeChangeObserverToken: NSObjectProtocol? = null
+    private var memoryWarningObserverToken: NSObjectProtocol? = null
     private val remoteTargets = mutableListOf<Pair<MPRemoteCommand, Any>>()
     private var publishedDurationMs = -1L
     private var metadataDurationSeconds: Long? = null
@@ -636,6 +638,14 @@ class MusicPlayer internal constructor(
     init {
         configureAudioSession(activate = false)
         observeAudioSessionNotifications()
+        memoryWarningObserverToken =
+            NSNotificationCenter.defaultCenter.addObserverForName(
+                name = UIApplicationDidReceiveMemoryWarningNotification,
+                `object` = null,
+                queue = NSOperationQueue.mainQueue,
+            ) {
+                cancelPreparedPlayback()
+            }
         configureRemoteCommands()
 
         scope.launch {
@@ -1276,8 +1286,8 @@ class MusicPlayer internal constructor(
             isResourceReloadSeekPending = false
         }
         readinessFlow.value = PlaybackReadiness.BUFFERING
-        _currentPlaybackResource.value = resource
         _currentSong.value = song
+        _currentPlaybackResource.value = resource
         metadataDurationSeconds = song.duration?.takeIf { it > 0L } ?: resource?.durationSeconds?.takeIf { it > 0L }
         _duration.value = preferredPlaybackDurationMs(metadataDurationSeconds, nativeDurationMs = 0L)
         _bufferedPosition.value = 0L
@@ -1292,15 +1302,7 @@ class MusicPlayer internal constructor(
             loadNowPlayingArtwork(song)
         }
 
-        val useDirectUrlAsset =
-            !Settings.shared.songCacheEnabled &&
-                resource != null &&
-                resource.isDirectFile &&
-                !resource.isSabr &&
-                !resource.requireBoundedRange &&
-                !resource.isWebmOpus() &&
-                !song.isLocal &&
-                (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true))
+        val useDirectUrlAsset = shouldUseDirectUrlAsset(song, resource, url)
         val capture =
             when {
                 reusablePrepared != null -> reusablePrepared.capture
@@ -1321,7 +1323,7 @@ class MusicPlayer internal constructor(
         val asset =
             reusablePrepared?.asset ?: capture?.asset ?: AVURLAsset(
                 uRL = nsUrl,
-                options = headers.takeIf { it.isNotEmpty() }?.let { mapOf("AVURLAssetHTTPHeaderFieldsKey" to it) },
+                options = streamedAssetOptions(headers),
             )
         val playerItem = reusablePrepared?.item ?: AVPlayerItem(asset = asset)
         playerItem.preferredForwardBufferDuration = 0.0
@@ -1359,6 +1361,7 @@ class MusicPlayer internal constructor(
                 details =
                     mapOf(
                         "mode" to deliveryMode,
+                        "preparedSwap" to (reusablePrepared != null).toString(),
                         "useRangeChunks" to (resource?.useRangeChunks?.toString() ?: "false"),
                         "chunkBytes" to (resource?.rangeChunkSizeBytes?.toString() ?: "0"),
                         "cacheEnabled" to Settings.shared.songCacheEnabled.toString(),
@@ -1372,16 +1375,19 @@ class MusicPlayer internal constructor(
             previousPlayer.replaceCurrentItemWithPlayerItem(null)
             player = reusablePrepared.player
             preparedPlayback = null
-            val generation = resourceReloadGeneration
-            isPositionSeekPending = true
-            player.seekToTime(
-                CMTimeMakeWithSeconds(0.0, 600),
-                toleranceBefore = CMTimeMakeWithSeconds(0.0, 600),
-                toleranceAfter = CMTimeMakeWithSeconds(0.0, 600),
-            ) {
-                if (generation == resourceReloadGeneration) {
-                    isPositionSeekPending = false
-                    sampleChanges.trySend(Unit)
+            val preparedSec = CMTimeGetSeconds(player.currentTime())
+            if (preparedSec.isFinite() && preparedSec > 0.05) {
+                val generation = resourceReloadGeneration
+                isPositionSeekPending = true
+                player.seekToTime(
+                    CMTimeMakeWithSeconds(0.0, 600),
+                    toleranceBefore = CMTimeMakeWithSeconds(0.0, 600),
+                    toleranceAfter = CMTimeMakeWithSeconds(0.0, 600),
+                ) {
+                    if (generation == resourceReloadGeneration) {
+                        isPositionSeekPending = false
+                        sampleChanges.trySend(Unit)
+                    }
                 }
             }
         } else {
@@ -1918,13 +1924,34 @@ class MusicPlayer internal constructor(
         preparedPlayback = createPreparedPlayback(song, resource, queueIndex)
     }
 
+    private fun shouldUseDirectUrlAsset(
+        song: SongItem,
+        resource: PlaybackResource?,
+        url: String,
+    ): Boolean =
+        !Settings.shared.songCacheEnabled &&
+            resource != null &&
+            resource.isDirectFile &&
+            !resource.isSabr &&
+            !resource.requireBoundedRange &&
+            !resource.isWebmOpus() &&
+            !song.isLocal &&
+            (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true))
+
+    private fun streamedAssetOptions(headers: Map<String, String>): Map<Any?, Any> =
+        buildMap {
+            put("AVURLAssetPreferPreciseDurationAndTimingKey", false)
+            if (headers.isNotEmpty()) put("AVURLAssetHTTPHeaderFieldsKey", headers)
+        }
+
     private fun createPreparedPlayback(
         song: SongItem,
         resource: PlaybackResource,
         queueIndex: Int,
     ): PreparedPlayback? {
         val url = NSURL.URLWithString(resource.url) ?: return null
-        val capture = playbackCache?.acquire(resource)
+        val useDirectUrlAsset = shouldUseDirectUrlAsset(song, resource, resource.url)
+        val capture = if (useDirectUrlAsset) null else playbackCache?.acquire(resource)
         if (resource.requiresIosAudioCapture && capture == null) {
             if (resource.isSabr) sabrPreparationFailures.tryEmit(IosAudioCaptureFailure(resource, wantsPlayback))
             return null
@@ -1932,11 +1959,13 @@ class MusicPlayer internal constructor(
         val asset =
             capture?.asset ?: AVURLAsset(
                 uRL = url,
-                options =
-                    resource.headers.takeIf { it.isNotEmpty() }?.let {
-                        mapOf("AVURLAssetHTTPHeaderFieldsKey" to it)
-                    },
-            )
+                options = streamedAssetOptions(resource.headers),
+            ).also { prewarmedAsset ->
+                prewarmedAsset.loadValuesAsynchronouslyForKeys(
+                    listOf("playable", "tracks"),
+                    completionHandler = {},
+                )
+            }
         val item = AVPlayerItem(asset = asset)
         item.preferredForwardBufferDuration = 0.0
         item.audioTimePitchAlgorithm = audioTimePitchAlgorithm(_playbackSpeed.value)
@@ -3105,6 +3134,8 @@ class MusicPlayer internal constructor(
         interruptionObserverToken = null
         routeChangeObserverToken?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
         routeChangeObserverToken = null
+        memoryWarningObserverToken?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        memoryWarningObserverToken = null
         canResumeOnBluetoothConnect = { false }
         player.replaceCurrentItemWithPlayerItem(null)
         retireBridgeFile()

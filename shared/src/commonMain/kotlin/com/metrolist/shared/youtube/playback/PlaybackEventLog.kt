@@ -7,6 +7,7 @@ import kotlin.time.Instant
 
 object PlaybackEventLog {
     const val MAX_EVENTS = 500
+    private val SAFE_WAIT_REASON_PATTERN = Regex("^AVPlayerWaiting[A-Za-z0-9]+$")
     val events = PlaybackEventBuffer(MAX_EVENTS)
     private var lastStructuredFailure: StructuredFailure? = null
 
@@ -99,7 +100,13 @@ object PlaybackEventLog {
                 )
             val diagnosticDetails =
                 (if (error == null) details else details + throwableDiagnostics(error))
-                    .mapValues { (_, value) -> redactDiagnosticText(value) }
+                    .mapValues { (key, value) ->
+                        if (key == "reasonForWaitingToPlay" && SAFE_WAIT_REASON_PATTERN.matches(value)) {
+                            value
+                        } else {
+                            redactDiagnosticText(value)
+                        }
+                    }
             PlaybackEvent(
                 id = id,
                 timestampMs = timestampMs,

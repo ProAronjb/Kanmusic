@@ -324,7 +324,7 @@ class PlayerViewModel(
                     rawLyrics = if (isNewSong) null else _uiState.value.rawLyrics,
                     rawLyricsProvider = if (isNewSong) null else _uiState.value.rawLyricsProvider,
                     lyricsUserSelected = !isNewSong && _uiState.value.lyricsUserSelected,
-                    isLyricsLoading = if (isNewSong) false else _uiState.value.isLyricsLoading,
+                    isLyricsLoading = if (isNewSong) true else _uiState.value.isLyricsLoading,
                     lyricsProvider = if (isNewSong) null else _uiState.value.lyricsProvider,
                     lyricsQueryTitle = if (isNewSong) null else _uiState.value.lyricsQueryTitle,
                     lyricsQueryArtist = if (isNewSong) null else _uiState.value.lyricsQueryArtist,

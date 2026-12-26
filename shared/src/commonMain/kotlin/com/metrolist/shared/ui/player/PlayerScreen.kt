@@ -75,6 +75,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import com.metrolist.shared.ui.components.FastEdgeTapBox
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -1297,6 +1299,13 @@ fun PlayerScreen(
         }
     }
 
+    LaunchedEffect(uiState.isLyricsVisible, currentSong?.id) {
+        if (uiState.isLyricsVisible && currentSong != null && uiState.lyrics.isEmpty() && !uiState.isLyricsLoading) {
+            YouTubeCaptionPlayerGate.explicitLyricsOpen = true
+            viewModel.loadLyrics(currentSong, skipCache = true)
+        }
+    }
+
     val nextSong = queueItems.getOrNull(currentQueueIndex + 1)
     LaunchedEffect(currentSong?.id, nextSong?.id, uiState.isLyricsVisible) {
         if (uiState.isLyricsVisible && nextSong != null) {
@@ -2094,21 +2103,20 @@ fun PlayerScreen(
                                             .padding(top = 4.dp, bottom = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .size(width = 72.dp, height = 60.dp)
-                                                .zIndex(25f)
-                                                .clickable {
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.setLyricsVisible(false)
-                                                },
+                                    FastEdgeTapBox(
+                                        onClick = {
+                                            hapticManager.perform(HapticEvent.PRESS)
+                                            viewModel.setLyricsVisible(false)
+                                        },
+                                        modifier = Modifier.size(width = 72.dp, height = 60.dp),
                                         contentAlignment = Alignment.CenterStart,
+                                        innerAlignmentPaddingStart = 16.dp,
+                                        highlightSize = 36.dp,
+                                        pressedHighlightColor = Color.White.copy(alpha = 0.22f),
                                     ) {
                                         Box(
                                             modifier =
                                                 Modifier
-                                                    .padding(start = 16.dp)
                                                     .size(36.dp)
                                                     .clip(CircleShape)
                                                     .background(Color(0x40000000)),
@@ -2248,19 +2256,98 @@ fun PlayerScreen(
                             }
                             val portraitViewportHeight = (maxHeight - 28.dp).coerceAtLeast(MinPortraitPlayerHeight)
                             val portraitHorizontalPadding = if (compactLyrics) 10.dp else 24.dp
-                            Column(
+                            val showPinnedTopBar = !canvasMinimalUi && !playerActionsAtBottom && !uiState.isLyricsVisible
+                            Box(
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
                                         .windowInsetsPadding(WindowInsets.safeDrawing)
                                         .windowInsetsPadding(
                                             WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom),
-                                        ).padding(top = 4.dp)
+                                        ),
+                            ) {
+                                if (showPinnedTopBar) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.TopCenter)
+                                                .fillMaxWidth()
+                                                .zIndex(30f)
+                                                .padding(top = 4.dp)
+                                                .height(60.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (!showVideoButton) {
+                                            val playingFrom =
+                                                uiState.queueTitle?.takeIf { it.isNotBlank() }
+                                                    ?: stringResource(Res.string.now_playing)
+                                            Text(
+                                                text = playingFrom,
+                                                color = Color.White,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier =
+                                                    Modifier
+                                                        .align(Alignment.Center)
+                                                        .padding(horizontal = 76.dp)
+                                                        .playbackMarquee(
+                                                            iterations = if (LocalPlayerContentActive.current) 1 else 0,
+                                                            initialDelayMillis = 3000,
+                                                            velocity = 30.dp,
+                                                        ),
+                                            )
+                                        }
+                                        if (onTopCollapse != null && !isTv) {
+                                            FastEdgeTapBox(
+                                                onClick = {
+                                                    hapticManager.perform(HapticEvent.PRESS)
+                                                    onTopCollapse()
+                                                },
+                                                modifier = Modifier.align(Alignment.CenterStart).size(width = 72.dp, height = 60.dp),
+                                                contentAlignment = Alignment.CenterStart,
+                                                innerAlignmentPaddingStart = 12.dp,
+                                            ) {
+                                                Icon(
+                                                    imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
+                                                    contentDescription = stringResource(Res.string.collapse),
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(28.dp),
+                                                )
+                                            }
+                                        }
+                                        FastEdgeTapBox(
+                                            onClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                showPlayerMenu = true
+                                            },
+                                            modifier = Modifier.align(Alignment.CenterEnd).size(width = 72.dp, height = 60.dp),
+                                            contentAlignment = Alignment.CenterEnd,
+                                            innerAlignmentPaddingEnd = 12.dp,
+                                        ) {
+                                            Icon(
+                                                imageVector = MetrolistIcons.Filled.MoreHoriz,
+                                                contentDescription = stringResource(Res.string.more_options),
+                                                tint = Color.White,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(top = if (showPinnedTopBar) 64.dp else 4.dp)
                                         .nestedScroll(bottomSheetState.preUpPostDownNestedScrollConnection)
                                         .verticalScroll(portraitScroll),
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().height(portraitViewportHeight),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height((portraitViewportHeight - if (showPinnedTopBar) 60.dp else 0.dp).coerceAtLeast(420.dp)),
                                 ) {
                                 AnimatedContent(
                                     targetState = uiState.isLyricsVisible,
@@ -2291,7 +2378,7 @@ fun PlayerScreen(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                         ) {
                                             AnimatedVisibility(
-                                                visible = !canvasMinimalUi && !playerActionsAtBottom,
+                                                visible = !canvasMinimalUi && !playerActionsAtBottom && showVideoButton,
                                                 enter = canvasControlsEnter,
                                                 exit = canvasControlsExit,
                                             ) {
@@ -2579,44 +2666,38 @@ fun PlayerScreen(
                                                     }
 
                                                     if (onTopCollapse != null && !isTv) {
-                                                        Box(
-                                                            modifier =
-                                                                Modifier
-                                                                    .align(Alignment.CenterStart)
-                                                                    .size(width = 72.dp, height = 60.dp)
-                                                                    .zIndex(25f)
-                                                                    .clickable {
-                                                                        hapticManager.perform(HapticEvent.PRESS)
-                                                                        onTopCollapse()
-                                                                    },
+                                                        FastEdgeTapBox(
+                                                            onClick = {
+                                                                hapticManager.perform(HapticEvent.PRESS)
+                                                                onTopCollapse()
+                                                            },
+                                                            modifier = Modifier.align(Alignment.CenterStart).size(width = 72.dp, height = 60.dp),
                                                             contentAlignment = Alignment.CenterStart,
+                                                            innerAlignmentPaddingStart = 12.dp,
                                                         ) {
                                                             Icon(
                                                                 imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
                                                                 contentDescription = stringResource(Res.string.collapse),
                                                                 tint = Color.White,
-                                                                modifier = Modifier.padding(start = 18.dp).size(28.dp),
+                                                                modifier = Modifier.size(28.dp),
                                                             )
                                                         }
                                                     }
 
-                                                    Box(
-                                                        modifier =
-                                                            Modifier
-                                                                .align(Alignment.CenterEnd)
-                                                                .size(width = 72.dp, height = 60.dp)
-                                                                .zIndex(25f)
-                                                                .clickable {
-                                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                                    showPlayerMenu = true
-                                                                },
+                                                    FastEdgeTapBox(
+                                                        onClick = {
+                                                            hapticManager.perform(HapticEvent.PRESS)
+                                                            showPlayerMenu = true
+                                                        },
+                                                        modifier = Modifier.align(Alignment.CenterEnd).size(width = 72.dp, height = 60.dp),
                                                         contentAlignment = Alignment.CenterEnd,
+                                                        innerAlignmentPaddingEnd = 12.dp,
                                                     ) {
                                                         Icon(
                                                             imageVector = MetrolistIcons.Filled.MoreHoriz,
                                                             contentDescription = stringResource(Res.string.more_options),
                                                             tint = Color.White,
-                                                            modifier = Modifier.padding(end = 18.dp).size(24.dp),
+                                                            modifier = Modifier.size(24.dp),
                                                         )
                                                     }
                                                 }
@@ -3309,6 +3390,61 @@ fun PlayerScreen(
                                 if (!uiState.isLyricsVisible && !isListenTogetherGuest) {
                                     val cardAccent = darkenLyricsBackdrop(playerColorScheme.primaryContainer)
                                     Spacer(Modifier.height(16.dp))
+                                    if (uiState.lyrics.isEmpty() && !uiState.isLyricsLoading) {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = portraitHorizontalPadding),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = cardAccent.copy(alpha = 0.85f),
+                                                modifier = Modifier.wrapContentWidth().height(44.dp),
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier.padding(horizontal = 20.dp),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Text(
+                                                        text = "No lyrics found for this song",
+                                                        color = Color.White.copy(alpha = 0.72f),
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else if (uiState.lyrics.isEmpty() && uiState.isLyricsLoading) {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = portraitHorizontalPadding),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = cardAccent.copy(alpha = 0.85f),
+                                                modifier = Modifier.wrapContentWidth().height(44.dp),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 18.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                ) {
+                                                    CircularProgressIndicator(
+                                                        color = Color.White.copy(alpha = 0.8f),
+                                                        strokeWidth = 2.dp,
+                                                        modifier = Modifier.size(14.dp),
+                                                    )
+                                                    Text(
+                                                        text = "Loading lyrics...",
+                                                        color = Color.White.copy(alpha = 0.8f),
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } else {
                                     Surface(
                                         shape = RoundedCornerShape(16.dp),
                                         color = cardAccent,
@@ -3371,6 +3507,7 @@ fun PlayerScreen(
                                                 )
                                             }
                                         }
+                                    }
                                     }
                                     val primaryArtist = currentSong?.artists?.firstOrNull()
                                     if (primaryArtist != null) {
@@ -3497,6 +3634,7 @@ fun PlayerScreen(
                                     }
                                     Spacer(Modifier.height(32.dp))
                                 }
+                            }
                             }
                         }
                     }

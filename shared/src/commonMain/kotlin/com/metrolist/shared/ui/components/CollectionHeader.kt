@@ -110,20 +110,20 @@ fun DetailBackButton(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    FastEdgeTapBox(
+        onClick = onBackClick,
         modifier =
             modifier
                 .size(width = 68.dp, height = 60.dp)
-                .zIndex(25f)
-                .tvFocusHighlight(CircleShape)
-                .clickable(onClick = onBackClick),
+                .tvFocusHighlight(CircleShape),
         contentAlignment = Alignment.CenterStart,
+        innerAlignmentPaddingStart = 8.dp,
     ) {
         Icon(
             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(Res.string.go_back),
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 16.dp).size(24.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -149,21 +149,21 @@ fun CollectionHeaderNavigation(
                 }
                 DetailBackButton(onBackClick)
                 if (onMoreOptions != null) {
-                    Box(
+                    FastEdgeTapBox(
+                        onClick = onMoreOptions,
                         modifier =
                             Modifier
                                 .align(Alignment.TopEnd)
                                 .size(width = 68.dp, height = 60.dp)
-                                .zIndex(25f)
                                 .tvFocusHighlight(CircleShape)
-                                .navigationPopupSource()
-                                .clickable(onClick = onMoreOptions),
+                                .navigationPopupSource(),
                         contentAlignment = Alignment.CenterEnd,
+                        innerAlignmentPaddingEnd = 8.dp,
                     ) {
                         Icon(
                             MetrolistIcons.Default.MoreVert,
                             stringResource(Res.string.more_options),
-                            modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }

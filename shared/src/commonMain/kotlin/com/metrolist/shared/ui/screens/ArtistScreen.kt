@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.components.FastEdgeTapBox
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -343,18 +345,17 @@ private fun ArtistScreenLayout(
             }
         }
         if (!hasContent && !isLoading && onBackClick != null) {
-            Row(Modifier.fillMaxWidth().zIndex(25f), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(width = 68.dp, height = 60.dp)
-                            .clickable(onClick = onBackClick),
+            Row(Modifier.fillMaxWidth().zIndex(30f), verticalAlignment = Alignment.CenterVertically) {
+                FastEdgeTapBox(
+                    onClick = onBackClick,
+                    modifier = Modifier.size(width = 68.dp, height = 60.dp),
                     contentAlignment = Alignment.CenterStart,
+                    innerAlignmentPaddingStart = 8.dp,
                 ) {
                     Icon(
                         MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                         stringResource(Res.string.back),
-                        modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -712,31 +713,26 @@ private fun ArtistScreenContent(
                 },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        Box(
-                            modifier =
-                                buttonModifier
-                                    .size(width = 68.dp, height = 60.dp)
-                                    .zIndex(25f)
-                                    .clickable(onClick = onBackClick),
+                        FastEdgeTapBox(
+                            onClick = onBackClick,
+                            modifier = buttonModifier.size(width = 68.dp, height = 60.dp),
                             contentAlignment = Alignment.CenterStart,
+                            innerAlignmentPaddingStart = 8.dp,
                         ) {
                             Icon(
                                 MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                 stringResource(Res.string.back),
                                 tint = iconColor,
-                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }
                 },
                 actions = {
                     if (onRefreshClick != null) {
-                        Box(
-                            modifier =
-                                buttonModifier
-                                    .size(width = 56.dp, height = 60.dp)
-                                    .zIndex(25f)
-                                    .clickable(onClick = onRefreshClick),
+                        FastEdgeTapBox(
+                            onClick = onRefreshClick,
+                            modifier = buttonModifier.size(width = 56.dp, height = 60.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -748,27 +744,24 @@ private fun ArtistScreenContent(
                         }
                     }
                     if (barMenuClick != null) {
-                        Box(
-                            modifier =
-                                buttonModifier
-                                    .size(width = 68.dp, height = 60.dp)
-                                    .zIndex(25f)
-                                    .navigationPopupSource()
-                                    .clickable(onClick = barMenuClick),
+                        FastEdgeTapBox(
+                            onClick = barMenuClick,
+                            modifier = buttonModifier.size(width = 68.dp, height = 60.dp).navigationPopupSource(),
                             contentAlignment = Alignment.CenterEnd,
+                            innerAlignmentPaddingEnd = 8.dp,
                         ) {
                             Icon(
                                 MetrolistIcons.Filled.MoreHoriz,
                                 stringResource(Res.string.artist_actions),
                                 tint = iconColor,
-                                modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }
                 },
                 modifier =
                     Modifier
-                        .zIndex(10f)
+                        .zIndex(30f)
                         .onGloballyPositioned { appBarBottom.floatValue = it.boundsInWindow().bottom }
                         .drawBehind { drawRect(surface, alpha = progress) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

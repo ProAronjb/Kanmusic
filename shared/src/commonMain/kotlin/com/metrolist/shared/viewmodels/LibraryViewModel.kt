@@ -542,11 +542,12 @@ class LibraryViewModel(
             }
         }
         if (refreshInProgress) {
-            if (force || accountChanged) pendingRefresh = true
+            if (accountChanged) pendingRefresh = true
             return
         }
         val nowMs = Clock.System.now().toEpochMilliseconds()
-        if (!accountChanged && lastRefreshStartedAtMs > 0L && nowMs - lastRefreshStartedAtMs < 1_500L) {
+        val dedupWindowMs = if (force) 1_500L else 10_000L
+        if (!accountChanged && lastRefreshStartedAtMs > 0L && nowMs - lastRefreshStartedAtMs < dedupWindowMs) {
             return
         }
         if (!force && !accountChanged && Settings.shared.lastLibraryRefreshAccount == accountKey &&

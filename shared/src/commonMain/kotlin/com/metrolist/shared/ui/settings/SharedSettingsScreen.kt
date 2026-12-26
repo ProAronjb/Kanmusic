@@ -11,6 +11,8 @@
 
 package com.metrolist.shared.ui.settings
 
+import com.metrolist.shared.ui.components.FastEdgeTapBox
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -406,20 +408,21 @@ private fun CompactSettingsHome(
                 title = host.title ?: stringResource(Res.string.settings).takeUnless { host.platform == SettingsPlatform.DESKTOP },
                 navigationIcon = {
                     if (host.platform != SettingsPlatform.DESKTOP) {
-                        Box(
+                        FastEdgeTapBox(
+                            onClick = host.onClose,
                             modifier =
                                 Modifier
                                     .size(width = 68.dp, height = 60.dp)
-                                    .zIndex(25f)
                                     .focusProperties {
                                         if (isTv) down = contentFocusRequester
-                                    }.clickable(onClick = host.onClose),
+                                    },
                             contentAlignment = Alignment.CenterStart,
+                            innerAlignmentPaddingStart = 8.dp,
                         ) {
                             Icon(
                                 MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                                 stringResource(Res.string.back),
-                                modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }
@@ -427,18 +430,16 @@ private fun CompactSettingsHome(
                 actions = {
                     if (host.platform == SettingsPlatform.DESKTOP) {
                         PlaylistImportProgressIndicator()
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(width = 68.dp, height = 60.dp)
-                                    .zIndex(25f)
-                                    .clickable(onClick = host.onClose),
+                        FastEdgeTapBox(
+                            onClick = host.onClose,
+                            modifier = Modifier.size(width = 68.dp, height = 60.dp),
                             contentAlignment = Alignment.CenterEnd,
+                            innerAlignmentPaddingEnd = 8.dp,
                         ) {
                             Icon(
                                 MetrolistIcons.Default.Close,
                                 stringResource(Res.string.close),
-                                modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }
@@ -511,20 +512,21 @@ private fun CompactSettingsDetail(
             CollapsingTopAppBar(
                 title = page.title,
                 navigationIcon = {
-                    Box(
+                    FastEdgeTapBox(
+                        onClick = onBack,
                         modifier =
                             Modifier
                                 .size(width = 68.dp, height = 60.dp)
-                                .zIndex(25f)
                                 .focusProperties {
                                     if (isTv) down = contentFocusRequester
-                                }.clickable(onClick = onBack),
+                                },
                         contentAlignment = Alignment.CenterStart,
+                        innerAlignmentPaddingStart = 8.dp,
                     ) {
                         Icon(
                             MetrolistIcons.AutoMirrored.Filled.ArrowBack,
                             stringResource(Res.string.back),
-                            modifier = Modifier.padding(start = 16.dp).size(24.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 },
