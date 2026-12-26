@@ -2085,37 +2085,26 @@ fun PlayerScreen(
                                         .windowInsetsPadding(WindowInsets.safeDrawing)
                                         .padding(horizontal = 20.dp),
                             ) {
-                                // Always-visible Spotify lyrics top bar (48.dp close target + drag down to close, no flag icon).
+                                // Always-visible Spotify lyrics top bar (isolated 56.dp close target; drag lives only on center title).
                                 var lyricsHeaderDrag by remember { mutableFloatStateOf(0f) }
                                 Row(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .zIndex(10f)
-                                            .padding(top = 8.dp, bottom = 10.dp)
-                                            .pointerInput(Unit) {
-                                                detectVerticalDragGestures(
-                                                    onDragStart = { lyricsHeaderDrag = 0f },
-                                                    onDragCancel = { lyricsHeaderDrag = 0f },
-                                                    onDragEnd = {
-                                                        if (lyricsHeaderDrag > 110f) {
-                                                            viewModel.setLyricsVisible(false)
-                                                        }
-                                                        lyricsHeaderDrag = 0f
-                                                    },
-                                                    onVerticalDrag = { _, dragAmount ->
-                                                        if (dragAmount > 0f) lyricsHeaderDrag += dragAmount
-                                                    },
-                                                )
-                                            },
+                                            .zIndex(20f)
+                                            .padding(top = 6.dp, bottom = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Box(
                                         modifier =
                                             Modifier
-                                                .size(48.dp)
+                                                .size(56.dp)
+                                                .zIndex(20f)
                                                 .clip(CircleShape)
-                                                .clickable { viewModel.setLyricsVisible(false) },
+                                                .clickable {
+                                                    hapticManager.perform(HapticEvent.PRESS)
+                                                    viewModel.setLyricsVisible(false)
+                                                },
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Box(
@@ -2135,7 +2124,25 @@ fun PlayerScreen(
                                         }
                                     }
                                     Column(
-                                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                                        modifier =
+                                            Modifier
+                                                .weight(1f)
+                                                .padding(horizontal = 4.dp)
+                                                .pointerInput(Unit) {
+                                                    detectVerticalDragGestures(
+                                                        onDragStart = { lyricsHeaderDrag = 0f },
+                                                        onDragCancel = { lyricsHeaderDrag = 0f },
+                                                        onDragEnd = {
+                                                            if (lyricsHeaderDrag > 110f) {
+                                                                viewModel.setLyricsVisible(false)
+                                                            }
+                                                            lyricsHeaderDrag = 0f
+                                                        },
+                                                        onVerticalDrag = { _, dragAmount ->
+                                                            if (dragAmount > 0f) lyricsHeaderDrag += dragAmount
+                                                        },
+                                                    )
+                                                },
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         Text(
@@ -2157,7 +2164,7 @@ fun PlayerScreen(
                                             )
                                         }
                                     }
-                                    Spacer(Modifier.size(48.dp))
+                                    Spacer(Modifier.size(56.dp))
                                 }
 
                                 Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
@@ -2293,7 +2300,7 @@ fun PlayerScreen(
                                                             .fillMaxWidth()
                                                             .padding(
                                                                 bottom = if (compactPortraitHeight) 0.dp else 12.dp,
-                                                            ).height(48.dp),
+                                                            ).height(56.dp),
                                                     contentAlignment = Alignment.Center,
                                                 ) {
                                                     val songText =
@@ -2560,7 +2567,7 @@ fun PlayerScreen(
                                                             modifier =
                                                                 Modifier
                                                                     .align(Alignment.Center)
-                                                                    .padding(horizontal = 52.dp)
+                                                                    .padding(horizontal = 60.dp)
                                                                     .playbackMarquee(
                                                                         iterations = if (LocalPlayerContentActive.current) 1 else 0,
                                                                         initialDelayMillis = 3000,
@@ -2570,12 +2577,18 @@ fun PlayerScreen(
                                                     }
 
                                                     if (onTopCollapse != null && !isTv) {
-                                                        IconButton(
-                                                            onClick = {
-                                                                hapticManager.perform(HapticEvent.PRESS)
-                                                                onTopCollapse()
-                                                            },
-                                                            modifier = Modifier.align(Alignment.CenterStart).size(48.dp).zIndex(10f),
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .align(Alignment.CenterStart)
+                                                                    .size(56.dp)
+                                                                    .zIndex(20f)
+                                                                    .clip(CircleShape)
+                                                                    .clickable {
+                                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                                        onTopCollapse()
+                                                                    },
+                                                            contentAlignment = Alignment.Center,
                                                         ) {
                                                             Icon(
                                                                 imageVector = MetrolistIcons.Outlined.KeyboardArrowDown,
@@ -2591,7 +2604,7 @@ fun PlayerScreen(
                                                             hapticManager.perform(HapticEvent.PRESS)
                                                             showPlayerMenu = true
                                                         },
-                                                        modifier = Modifier.align(Alignment.CenterEnd).size(40.dp),
+                                                        modifier = Modifier.align(Alignment.CenterEnd).size(48.dp).zIndex(20f),
                                                     ) {
                                                         Icon(
                                                             imageVector = MetrolistIcons.Filled.MoreHoriz,

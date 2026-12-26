@@ -257,9 +257,7 @@ private fun EqualizerProfileDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilledTonalButton(onClick = { onOpenMetroEq(false) }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.metroeq))
-                    }
+                    // MetroEQ button removed for Kanyon Play branding.
                     onOpenSystemEqualizer?.let { open ->
                         FilledTonalButton(onClick = open, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(Res.string.system_equalizer))

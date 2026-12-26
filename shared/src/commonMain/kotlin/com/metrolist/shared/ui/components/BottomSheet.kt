@@ -533,12 +533,13 @@ class BottomSheetState(
     internal fun onAllPointersReleased(prepareDismissal: (() -> (() -> Unit)?)?) {
         coroutineScope.launch {
             withFrameNanos { }
+            // Never interfere with or cancel a programmatic collapseSoft()/expandSoft() animation.
+            if (animationJob?.isActive == true) return@launch
             val stuck =
                 intermediateHeight == null &&
                     !isAtExpandedBound &&
                     !isAtCollapsedBound &&
-                    !isDismissed &&
-                    animationJob?.isActive != true
+                    !isDismissed
             isDragging = false
             nestedScrollDidDrag = false
             if (stuck) {

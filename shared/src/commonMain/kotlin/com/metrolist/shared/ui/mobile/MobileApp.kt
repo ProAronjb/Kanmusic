@@ -2119,7 +2119,7 @@ fun MobileApp(
                 )
             }
 
-            SupportPrompt()
+            // SupportPrompt permanently removed.
 
             PopupVisibility(visible = showContinuePlaybackPrompt) {
                 AlertDialog(

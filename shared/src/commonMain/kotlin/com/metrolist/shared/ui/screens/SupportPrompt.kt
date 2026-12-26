@@ -42,109 +42,22 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import kotlin.random.Random
 
-private val SupportedDeveloperHandles = listOf("nyxiereal", "mostafaalagamy", "l6t9", "adrielGGmotion")
+private val SupportedDeveloperHandles = emptyList<String>()
 private val SupportPromptLaunchRange = 8..20
 
 internal object SupportPromptSchedule {
-    private var dueThisLaunch: Boolean? = null
+    /** Support prompt is permanently disabled in Kanyon Play. */
+    fun claimLaunch(settings: Settings = Settings.shared): Boolean = false
 
-    /** Counts one app launch per process and reports whether the prompt is due. */
-    fun claimLaunch(settings: Settings = Settings.shared): Boolean =
-        !settings.supportPromptDismissed && (dueThisLaunch ?: isDue(settings).also { dueThisLaunch = it })
-
-    fun dismissForLaunch() {
-        dueThisLaunch = false
-    }
+    fun dismissForLaunch() {}
 
     internal fun isDue(
         settings: Settings,
         random: Random = Random.Default,
-    ): Boolean {
-        if (settings.supportPromptDismissed) return false
-        if (settings.supportPromptLaunchThreshold !in SupportPromptLaunchRange) {
-            settings.supportPromptLaunchThreshold = SupportPromptLaunchRange.random(random)
-        }
-        val launches = settings.supportPromptLaunches + 1
-        if (launches < settings.supportPromptLaunchThreshold) {
-            settings.supportPromptLaunches = launches
-            return false
-        }
-        // Dismissing without the button waits another random stretch of launches.
-        settings.supportPromptLaunches = 0
-        settings.supportPromptLaunchThreshold = SupportPromptLaunchRange.random(random)
-        return true
-    }
+    ): Boolean = false
 }
 
-/** Asks for development support after a random number of launches until the user opts out for good. */
+/** Disabled in Kanyon Play. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SupportPrompt() {
-    var visible by remember { mutableStateOf(SupportPromptSchedule.claimLaunch()) }
-
-    fun dismiss() {
-        SupportPromptSchedule.dismissForLaunch()
-        visible = false
-    }
-
-    val uriHandler = LocalUriHandler.current
-    val developers =
-        remember {
-            SupportedDeveloperHandles
-                .mapNotNull { handle ->
-                    AboutContributors.all.firstOrNull { it.githubHandle == handle && it.sponsorUrl != null }
-                }.shuffled()
-        }
-    PopupVisibility(visible = visible) {
-        AlertDialog(
-            onDismissRequest = ::dismiss,
-            title = { Text(stringResource(Res.string.support_prompt_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Text(stringResource(Res.string.support_prompt_message))
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        val sponsorLabel = stringResource(Res.string.sponsor_developer)
-                        developers.forEach { developer ->
-                            val shape = contributorShape(developer)
-                            Column(
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .clip(MaterialTheme.shapes.medium)
-                                        .clickable(onClickLabel = sponsorLabel, role = Role.Button) {
-                                            val _ = runCatching { uriHandler.openUri(checkNotNull(developer.sponsorUrl)) }
-                                        }.padding(vertical = 8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                AsyncImage(
-                                    url = developer.avatarUrl,
-                                    modifier = Modifier.size(56.dp).clip(shape),
-                                    shape = shape,
-                                )
-                                Text(
-                                    text = developer.name.substringBefore(' '),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        Settings.shared.supportPromptDismissed = true
-                        dismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.support_prompt_never_show))
-                }
-            },
-        )
-    }
-}
+fun SupportPrompt() = Unit
