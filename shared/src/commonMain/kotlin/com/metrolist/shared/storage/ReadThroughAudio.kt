@@ -32,7 +32,7 @@ internal class ReadThroughAudio(
     private val job = SupervisorJob(scope.coroutineContext[Job])
     private val fetchScope = CoroutineScope(scope.coroutineContext + job)
     private val lock = SynchronizedObject()
-    private val slots = Semaphore(4)
+    private val slots = Semaphore(2)
     private val requests = mutableMapOf<Long, Request>()
     private val writtenEnds = mutableMapOf<Long, Long>()
     private val changes = MutableStateFlow(0L)
@@ -80,7 +80,7 @@ internal class ReadThroughAudio(
             if (closed || !acceptingRequests || !job.isActive || wholeResponse) return
             val knownTotal = total ?: return
             val baseChunk = offset / chunkSize * chunkSize
-            for (step in 1L..2L) {
+            for (step in 1L..5L) {
                 val nextStart = baseChunk + chunkSize * step
                 if (nextStart >= knownTotal) break
                 getOrStartRequestLocked(nextStart)

@@ -316,6 +316,7 @@ class MusicPlayer internal constructor(
     private var startupReadyLogged = false
     private var startupPlayingLogged = false
     private var startupLastWaitReason: String? = null
+    private var startupWatchdogJob: Job? = null
     private var wasMidSongStalled = false
     private var playbackInstanceId = 0L
     private val sampleChanges = Channel<Unit>(Channel.CONFLATED)
@@ -793,6 +794,8 @@ class MusicPlayer internal constructor(
                         if (currentItem.status == AVPlayerItemStatusReadyToPlay && isRendering && !startupPlayingLogged) {
                             startupPlayingLogged = true
                             startupLastWaitReason = null
+                            startupWatchdogJob?.cancel()
+                            startupWatchdogJob = null
                             startupMark?.let { mark ->
                                 PlaybackEventLog.debug(
                                     PlaybackEventKind.PLAYER,
@@ -1366,6 +1369,37 @@ class MusicPlayer internal constructor(
             startupPlayingLogged = false
             startupLastWaitReason = null
             wasMidSongStalled = false
+            startupWatchdogJob?.cancel()
+            startupWatchdogJob =
+                if (startPlaying) {
+                    val watchdogInstanceId = playbackInstanceId
+                    val watchdogVideoId = song.id
+                    scope.launch {
+                        delay(5_000L)
+                        if (playbackInstanceId != watchdogInstanceId || startupPlayingLogged || !wantsPlayback) return@launch
+                        val activeItem = player.currentItem ?: return@launch
+                        if (activeItem.status == AVPlayerItemStatusReadyToPlay && nativePositionMs() == 0L) {
+                            PlaybackEventLog.warn(
+                                PlaybackEventKind.PLAYER,
+                                "Startup stalled after ready; kicking player",
+                                videoId = watchdogVideoId,
+                            )
+                            startPlaybackImmediately(player)
+                        }
+                        delay(3_000L)
+                        if (playbackInstanceId != watchdogInstanceId || startupPlayingLogged || !wantsPlayback) return@launch
+                        if (nativePositionMs() == 0L) {
+                            PlaybackEventLog.warn(
+                                PlaybackEventKind.PLAYER,
+                                "Startup watchdog reloading stalled item",
+                                videoId = watchdogVideoId,
+                            )
+                            handlePlaybackFailed()
+                        }
+                    }
+                } else {
+                    null
+                }
             val deliveryMode =
                 when {
                     capture != null -> "resourceLoader"
@@ -1754,6 +1788,8 @@ class MusicPlayer internal constructor(
         cancelPreparedPlayback()
         silenceAnalysisJob?.cancel()
         silenceAnalysisJob = null
+        startupWatchdogJob?.cancel()
+        startupWatchdogJob = null
         silenceMapSongId = null
         silenceMapPlaybackInstanceId = null
         silenceIntervals = emptyList()
@@ -2983,6 +3019,8 @@ class MusicPlayer internal constructor(
         if (silenceMapSongId == song.id && silenceMapPlaybackInstanceId == analysisPlaybackInstanceId && silenceAnalysisJob != null) return
         silenceAnalysisJob?.cancel()
         silenceAnalysisJob = null
+        startupWatchdogJob?.cancel()
+        startupWatchdogJob = null
         silenceMapSongId = null
         silenceMapPlaybackInstanceId = null
         silenceIntervals = emptyList()
@@ -3159,6 +3197,8 @@ class MusicPlayer internal constructor(
         cancelPreparedPlayback()
         silenceAnalysisJob?.cancel()
         silenceAnalysisJob = null
+        startupWatchdogJob?.cancel()
+        startupWatchdogJob = null
         resourceReloadGeneration++
         isResourceReloadSeekPending = false
         resourceReloadFallback = null

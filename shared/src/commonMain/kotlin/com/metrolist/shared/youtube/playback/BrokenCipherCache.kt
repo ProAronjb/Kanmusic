@@ -36,7 +36,9 @@ object BrokenCipherCache {
     ) {
         if (!tag.contains("YouTubeCipherService", ignoreCase = true)) return
         if (!message.contains("unavailable", ignoreCase = true) &&
-            !message.contains("IllegalStateException", ignoreCase = true)
+            !message.contains("IllegalStateException", ignoreCase = true) &&
+            !message.contains("UnsupportedPlayerException", ignoreCase = true) &&
+            !message.contains("Missing or ambiguous signature", ignoreCase = true)
         ) {
             return
         }

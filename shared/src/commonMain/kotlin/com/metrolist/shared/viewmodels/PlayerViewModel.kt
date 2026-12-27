@@ -92,6 +92,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1541,17 +1542,19 @@ class PlayerViewModel(
                             if (cacheOnly) {
                                 lyricsRepository.getCachedLyrics(songId, isVideoContext = isVideo)
                             } else {
-                                lyricsRepository.getLyrics(
-                                    videoId = songId,
-                                    title = title,
-                                    artist = artist,
-                                    duration = resolvedDuration,
-                                    album = resolvedAlbum,
-                                    skipCache = skipCache,
-                                    onLyricsAvailable = onLyricsAvailable,
-                                    isVideoContext = isVideo,
-                                    ignoreVideoIdentity = isCustomQuery,
-                                )
+                                withTimeoutOrNull(8_000L.milliseconds) {
+                                    lyricsRepository.getLyrics(
+                                        videoId = songId,
+                                        title = title,
+                                        artist = artist,
+                                        duration = resolvedDuration,
+                                        album = resolvedAlbum,
+                                        skipCache = skipCache,
+                                        onLyricsAvailable = onLyricsAvailable,
+                                        isVideoContext = isVideo,
+                                        ignoreVideoIdentity = isCustomQuery,
+                                    )
+                                }
                             }
                         }
                     val lyricsDoc = publishLyrics(result)
@@ -1585,9 +1588,23 @@ class PlayerViewModel(
                     if (isCurrentLyricsRequest(songId, requestId)) {
                         if (!loaded) lyricsRequestKey = null
                         _uiState.value = _uiState.value.copy(isLyricsLoading = false)
+                        if (!loaded && !cacheOnly && !isCustomQuery && !skipCache) {
+                            viewModelScope.launch {
+                                delay(6_000L)
+                                val song = _uiState.value.currentSong
+                                if (song?.id == songId && _uiState.value.lyrics.isEmpty() && !_uiState.value.isLyricsLoading) {
+                                    loadLyrics(song, skipCache = true)
+                                }
+                            }
+                        }
                     }
                 }
             }
+    }
+
+    fun retryLyrics() {
+        val song = _uiState.value.currentSong ?: return
+        loadLyrics(song, skipCache = true)
     }
 
     /** Setup and settings can turn translation on or off or change its language while a song is open. */

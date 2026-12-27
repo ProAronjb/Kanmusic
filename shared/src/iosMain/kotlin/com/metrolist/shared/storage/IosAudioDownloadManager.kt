@@ -151,6 +151,8 @@ class IosAudioDownloadManager(
     }
 
     init {
+        LiveDownloadProgressState.onCancel = { songId -> managerScope.launch { cancel(songId) } }
+        LiveDownloadProgressState.onRetry = { songId -> managerScope.launch { retry(songId) } }
         start()
     }
 
@@ -290,6 +292,25 @@ class IosAudioDownloadManager(
                     }
                 }
             writeQueue(queue)
+            startProcessorLocked()
+        }
+    }
+
+    suspend fun retry(songId: String) {
+        ready.await()
+        queueMutex.withLock {
+            updateRequestLocked(songId) {
+                if (it.state == IosDownloadQueueState.FAILED || it.state == IosDownloadQueueState.PAUSED) {
+                    it.copy(
+                        state = IosDownloadQueueState.QUEUED,
+                        updatedAt = now(),
+                        downloadedBytes = 0L,
+                        lastError = null,
+                    )
+                } else {
+                    it
+                }
+            }
             startProcessorLocked()
         }
     }
@@ -942,6 +963,9 @@ class IosAudioDownloadManager(
         val availableBytes = availableSpace(path.substringBeforeLast('/'))
         check(fileManager.createFileAtPath(path, contents = null, attributes = null)) { "Could not create audio file" }
         val file = NSFileHandle.fileHandleForWritingAtPath(path) ?: error("Could not open audio file")
+        val isDownloadFile = path.substringBeforeLast('/') != cacheDirectory
+        var bytesWritten = 0L
+        var lastReportedBytes = 0L
         try {
             return downloadAudioWithRanges(
                 client = httpClient,
@@ -949,7 +973,7 @@ class IosAudioDownloadManager(
                 maxBytes =
                     minOf(
                         (availableBytes - STORAGE_RESERVE_BYTES).coerceAtLeast(0L),
-                        if (path.substringBeforeLast('/') == cacheDirectory) {
+                        if (!isDownloadFile) {
                             val configured = Settings.shared.maxSongCacheSize.toLong() * BYTES_PER_MEGABYTE
                             if (configured < 0L) MAXIMUM_CACHE_FILE_BYTES else minOf(configured, MAXIMUM_CACHE_FILE_BYTES)
                         } else {
@@ -959,6 +983,24 @@ class IosAudioDownloadManager(
             ) { offset, bytes, length ->
                 file.seekToFileOffset(offset.toULong())
                 writeChunk(file, bytes, length)
+                if (isDownloadFile) {
+                    bytesWritten += length
+                    if (bytesWritten - lastReportedBytes >= 131_072L) {
+                        lastReportedBytes = bytesWritten
+                        val snapshot = bytesWritten
+                        managerScope.launch {
+                            queueMutex.withLock {
+                                updateRequestLocked(resource.videoId, persistImmediately = false) {
+                                    it.copy(
+                                        downloadedBytes = snapshot,
+                                        totalBytes = resource.contentLengthBytes?.takeIf { size -> size > 0L } ?: it.totalBytes,
+                                        updatedAt = now(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         } finally {
             file.closeFile()
@@ -1020,12 +1062,44 @@ class IosAudioDownloadManager(
         return used
     }
 
+    private fun publishLiveProgressLocked() {
+        val mapped =
+            downloadQueue.values().mapNotNull { req ->
+                val status =
+                    when (req.state) {
+                        IosDownloadQueueState.QUEUED -> ActiveDownloadStatus.QUEUED
+                        IosDownloadQueueState.RUNNING -> ActiveDownloadStatus.DOWNLOADING
+                        IosDownloadQueueState.FAILED -> ActiveDownloadStatus.FAILED
+                        else -> return@mapNotNull null
+                    }
+                val total = req.totalBytes?.takeIf { it > 0L }
+                val progress =
+                    if (total != null) {
+                        (req.downloadedBytes.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                ActiveDownloadItem(
+                    songId = req.song.id,
+                    title = req.song.title,
+                    artist = req.song.artists.joinToString(", ") { it.name },
+                    thumbnailUrl = req.song.thumbnail,
+                    status = status,
+                    progress = progress,
+                    bytesDownloaded = req.downloadedBytes,
+                    totalBytes = total,
+                )
+            }
+        LiveDownloadProgressState.update(mapped)
+    }
+
     private fun updateRequestLocked(
         songId: String,
         persistImmediately: Boolean = true,
         transform: (IosDownloadQueueRequest) -> IosDownloadQueueRequest,
     ) {
         if (!downloadQueue.update(songId, transform)) return
+        publishLiveProgressLocked()
         if (persistImmediately) {
             persistQueueLocked()
         } else if (queuePersistenceJob?.isActive != true) {
@@ -1051,6 +1125,7 @@ class IosAudioDownloadManager(
         queuePersistenceJob?.cancel()
         queuePersistenceJob = null
         Settings.shared.downloadQueueJson = downloadQueue.encode()
+        publishLiveProgressLocked()
     }
 
     private fun ensureDirectories() {
