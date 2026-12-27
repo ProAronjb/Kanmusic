@@ -399,6 +399,7 @@ fun QueueScreen(
     backHandlerEnabled: Boolean = true,
     handleDismissalBack: Boolean = true,
     reorderEnabled: Boolean = true,
+    onReorderingChanged: (Boolean) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     session: QueueSession? = null,
     isDesktopPanel: Boolean = false,
@@ -586,18 +587,26 @@ fun QueueScreen(
                         val fromTrack = allTracks.firstOrNull { it.uniqueKey == from.key }
                         val toTrack = state.tracks.firstOrNull { it.uniqueKey == to.key }
                         if (fromTrack != null && toTrack != null) {
-                            // Keep the viewport at its current index and offset while row keys move.
-                            lazyListState.requestScrollToItem(
-                                lazyListState.firstVisibleItemIndex,
-                                lazyListState.firstVisibleItemScrollOffset,
-                            )
+                            // Anchor index 0 cleanly when moving around the top so songs never disappear above the viewport.
+                            if (to.index == 0 || from.index == 0) {
+                                lazyListState.requestScrollToItem(0, 0)
+                            } else {
+                                lazyListState.requestScrollToItem(
+                                    lazyListState.firstVisibleItemIndex.coerceAtLeast(0),
+                                    lazyListState.firstVisibleItemScrollOffset,
+                                )
+                            }
                             hapticManager.perform(HapticEvent.DRAG_SNAP)
                             onEvent(QueueEvent.ReorderTrack(fromTrack.entryKey, toTrack.entryKey))
                         }
                     }
 
                 val isDragging = reorderableState.isAnyItemDragging
+                DisposableEffect(Unit) {
+                    onDispose { onReorderingChanged(false) }
+                }
                 LaunchedEffect(isDragging) {
+                    onReorderingChanged(isDragging)
                     if (!isDragging) {
                         onEvent(QueueEvent.CommitReorder)
                     }
@@ -625,7 +634,7 @@ fun QueueScreen(
                 ) {
                     val baseListModifier =
                         // Scrolling to a focused row reaches the sheet as a drag, so on TV moving down could close the queue.
-                        if (nestedScrollConnection != null && !isTv) {
+                        if (nestedScrollConnection != null && !isTv && !isDragging) {
                             Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)
                         } else {
                             Modifier.fillMaxSize()
@@ -1455,7 +1464,7 @@ private fun TrackItem(
                 }
             } else if (isReorderable) {
                 Box(
-                    modifier = Modifier.size(40.dp).then(dragHandleModifier),
+                    modifier = Modifier.size(48.dp).then(dragHandleModifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

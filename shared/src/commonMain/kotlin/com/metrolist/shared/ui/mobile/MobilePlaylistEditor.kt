@@ -4,10 +4,12 @@ package com.metrolist.shared.ui.mobile
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +19,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -25,6 +31,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -33,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,11 +52,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.choose_from_library
@@ -56,27 +66,42 @@ import com.metrolist.shared.generated.resources.delete
 import com.metrolist.shared.generated.resources.delete_playlist_question
 import com.metrolist.shared.generated.resources.description
 import com.metrolist.shared.generated.resources.edit_playlist
-import com.metrolist.shared.generated.resources.edit_playlist_cover
 import com.metrolist.shared.generated.resources.kanyon_icon
 import com.metrolist.shared.generated.resources.playlist_cover_update_failed
-import com.metrolist.shared.generated.resources.playlist_name
 import com.metrolist.shared.generated.resources.playlist_update_failed
 import com.metrolist.shared.generated.resources.remove_custom_image
-import com.metrolist.shared.generated.resources.rename_playlist
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.model.PlaylistItem
+import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.canEdit
+import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.playlist.PlaylistPartiallyUpdatedException
+import com.metrolist.shared.playlist.moveSongInStoredPlaylist
+import com.metrolist.shared.playlist.removeSongsFromStoredPlaylist
+import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.PlaylistCoverMethodDialog
+import com.metrolist.shared.ui.components.fastEdgeTap
+import com.metrolist.shared.ui.haptics.HapticEvent
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+internal data class EditablePlaylistSong(
+    val mapId: Int,
+    val song: SongItem,
+)
 
 internal class MobilePlaylistEditor(
     private val scope: CoroutineScope,
+    private val database: MusicDatabase? = null,
     private val update: suspend (PlaylistItem, String, String) -> Result<Unit>,
     private val delete: suspend (String) -> Result<Unit>,
     private val canEditRemote: () -> Boolean = { false },
@@ -102,12 +127,46 @@ internal class MobilePlaylistEditor(
         private set
     var choosingCoverMethod by mutableStateOf(false)
         private set
+
+    private var originalSongs: List<EditablePlaylistSong> = emptyList()
+    var draftSongs by mutableStateOf<List<EditablePlaylistSong>>(emptyList())
+        private set
+    var pendingRemoveSong by mutableStateOf<EditablePlaylistSong?>(null)
+        private set
+
     val canEditMetadata: Boolean
         get() = playlist?.let { it.canEdit && (it.isLocal || canEditRemote()) } == true
     val canEditCover: Boolean
         get() = playlist != null && pickCover != null && saveCover != null
     private val canUploadCover: Boolean
         get() = playlist?.isLocal == false && canEditMetadata
+
+    fun requestRemoveSong(item: EditablePlaylistSong) {
+        if (!busy) pendingRemoveSong = item
+    }
+
+    fun dismissRemoveSong() {
+        pendingRemoveSong = null
+    }
+
+    fun confirmRemoveSong() {
+        val target = pendingRemoveSong ?: return
+        draftSongs = draftSongs.filterNot { it.mapId == target.mapId }
+        pendingRemoveSong = null
+    }
+
+    fun moveDraftSong(
+        fromMapId: Int,
+        toMapId: Int,
+    ) {
+        val fromIdx = draftSongs.indexOfFirst { it.mapId == fromMapId }
+        val toIdx = draftSongs.indexOfFirst { it.mapId == toMapId }
+        if (fromIdx < 0 || toIdx < 0 || fromIdx == toIdx) return
+        val mutable = draftSongs.toMutableList()
+        val moved = mutable.removeAt(fromIdx)
+        mutable.add(toIdx, moved)
+        draftSongs = mutable
+    }
 
     fun chooseCover() {
         if (busy || deleting || !canEditCover) return
@@ -151,6 +210,33 @@ internal class MobilePlaylistEditor(
         coverBytes = null
         removeCover = false
         choosingCoverMethod = false
+        pendingRemoveSong = null
+        originalSongs = emptyList()
+        draftSongs = emptyList()
+        if (!deleting && database != null) {
+            val playlistId = playlist.id
+            scope.launch {
+                val loaded =
+                    runCatching {
+                        val entity =
+                            database.dao().findPlaylistEntity(playlistId)
+                                ?: database.dao().findPlaylistEntity(playlistId.removePrefix("VL"))
+                        val localId = entity?.id ?: playlistId
+                        database.dao().playlistSongs(localId).first().map { entry ->
+                            val item =
+                                entry.song.toSongItem().copy(
+                                    playlistSetVideoId = entry.map.setVideoId,
+                                    playlistLocalMappingId = entry.map.id,
+                                )
+                            EditablePlaylistSong(entry.map.id, item)
+                        }
+                    }.getOrDefault(emptyList())
+                if (this@MobilePlaylistEditor.playlist?.id == playlistId) {
+                    originalSongs = loaded
+                    draftSongs = loaded
+                }
+            }
+        }
     }
 
     fun dismiss() {
@@ -159,6 +245,9 @@ internal class MobilePlaylistEditor(
             coverBytes = null
             removeCover = false
             choosingCoverMethod = false
+            pendingRemoveSong = null
+            originalSongs = emptyList()
+            draftSongs = emptyList()
         }
     }
 
@@ -193,6 +282,12 @@ internal class MobilePlaylistEditor(
                     requestedName != selected.title.trim() ||
                         (!selected.isLocal && requestedDescription != selected.description.orEmpty().trim())
                 )
+        val draftIds = draftSongs.mapTo(mutableSetOf()) { it.mapId }
+        val removedSongs = if (!deleteRequested) originalSongs.filter { it.mapId !in draftIds } else emptyList()
+        val survivingOriginalOrder = originalSongs.filter { it.mapId in draftIds }.map { it.mapId }
+        val newOrder = draftSongs.map { it.mapId }
+        val orderChanged = !deleteRequested && newOrder != survivingOriginalOrder
+
         busy = true
         failed = false
         coverFailed = false
@@ -209,7 +304,49 @@ internal class MobilePlaylistEditor(
                         playlist = selected.copy(title = error.updatedName)
                     }
                     failed = true
-                } else if (coverChanged) {
+                    return@launch
+                }
+
+                if (!deleteRequested && database != null) {
+                    if (removedSongs.isNotEmpty()) {
+                        val removeResult =
+                            removeSongsFromStoredPlaylist(
+                                database = database,
+                                repository = GlobalYouTubeRepository.instance,
+                                playlistId = selected.id,
+                                songs = removedSongs.map { it.song },
+                            )
+                        if (removeResult.isFailure) {
+                            failed = true
+                            return@launch
+                        }
+                    }
+                    if (orderChanged) {
+                        val working = survivingOriginalOrder.toMutableList()
+                        for (targetIdx in newOrder.indices) {
+                            val movingId = newOrder[targetIdx]
+                            val currentIdx = working.indexOf(movingId)
+                            if (currentIdx < 0 || currentIdx == targetIdx) continue
+                            val successorId = newOrder.getOrNull(targetIdx + 1)
+                            val moveResult =
+                                moveSongInStoredPlaylist(
+                                    database = database,
+                                    repository = GlobalYouTubeRepository.instance,
+                                    playlistId = selected.id,
+                                    mappingId = movingId,
+                                    successorMappingId = successorId,
+                                )
+                            if (moveResult.isFailure) {
+                                failed = true
+                                return@launch
+                            }
+                            working.removeAt(currentIdx)
+                            working.add(targetIdx, movingId)
+                        }
+                    }
+                }
+
+                if (coverChanged) {
                     val updated =
                         if (metadataChanged) {
                             selected.copy(
@@ -225,11 +362,15 @@ internal class MobilePlaylistEditor(
                         playlist = null
                         coverBytes = null
                         removeCover = false
+                        originalSongs = emptyList()
+                        draftSongs = emptyList()
                     } else {
                         coverFailed = true
                     }
                 } else {
                     playlist = null
+                    originalSongs = emptyList()
+                    draftSongs = emptyList()
                 }
             } finally {
                 busy = false
@@ -270,6 +411,21 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
         )
         return
     }
+    val hapticManager = rememberMetrolistHaptics()
+    val listState = rememberLazyListState()
+    val headerItemsCount = 1
+    val reorderableState =
+        rememberReorderableLazyListState(listState) { from, to ->
+            val fromIdx = from.index - headerItemsCount
+            val toIdx = to.index - headerItemsCount
+            val fromItem = editor.draftSongs.getOrNull(fromIdx)
+            val toItem = editor.draftSongs.getOrNull(toIdx)
+            if (fromItem != null && toItem != null) {
+                hapticManager.perform(HapticEvent.DRAG_SNAP)
+                editor.moveDraftSong(fromItem.mapId, toItem.mapId)
+            }
+        }
+
     Dialog(
         onDismissRequest = editor::dismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -283,22 +439,28 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
                     Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                        .navigationBarsPadding(),
             ) {
-                // Top Bar: Cancel | Edit Playlist | Save (#1DB954)
+                // Pinned Top Bar: Cancel | Edit Playlist | Save (#1DB954) with generous edge-to-edge targets
                 Row(
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(Res.string.cancel),
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        modifier = Modifier.clickable(enabled = !editor.busy, onClick = editor::dismiss).padding(vertical = 8.dp),
-                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .height(56.dp)
+                                .fastEdgeTap(onClick = { if (!editor.busy) editor.dismiss() })
+                                .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.cancel),
+                            color = Color.White,
+                            fontSize = 15.sp,
+                        )
+                    }
                     Text(
                         text = stringResource(Res.string.edit_playlist),
                         color = Color.White,
@@ -306,104 +468,229 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
                         fontWeight = FontWeight.Bold,
                     )
                     val canSave = !editor.busy && (!editor.canEditMetadata || editor.name.text.isNotBlank())
-                    Text(
-                        text = stringResource(Res.string.save),
-                        color = if (canSave) Color(0xFF1DB954) else Color(0xFF535353),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
+                    Box(
                         modifier =
                             Modifier
-                                .clickable(enabled = canSave, onClick = { editor.confirm() })
-                                .padding(vertical = 8.dp),
-                    )
-                }
-
-                Spacer(Modifier.height(24.dp))
-
-                // Centered 128.dp Cover Preview
-                val coverModel =
-                    editor.coverBytes ?: if (editor.removeCover) null else playlist.customThumbnail ?: playlist.thumbnail
-                Box(
-                    modifier = Modifier.size(128.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF282828)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (coverModel != null) {
-                        AsyncImage(
-                            model = coverModel,
-                            contentDescription = null,
-                            fallback = painterResource(Res.drawable.kanyon_icon),
-                            error = painterResource(Res.drawable.kanyon_icon),
-                            contentScale = ContentScale.Crop,
-                            filterQuality = FilterQuality.Medium,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(Res.drawable.kanyon_icon),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().padding(20.dp).clip(RoundedCornerShape(4.dp)),
+                                .height(56.dp)
+                                .fastEdgeTap(onClick = { if (canSave) editor.confirm() })
+                                .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.save),
+                            color = if (canSave) Color(0xFF1DB954) else Color(0xFF535353),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
 
-                if (editor.canEditCover) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TextButton(onClick = editor::chooseCover, enabled = !editor.busy) {
-                            Text(stringResource(Res.string.choose_from_library), color = Color(0xFFB3B3B3), fontSize = 13.sp)
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                ) {
+                    item(key = "edit_header") {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Spacer(Modifier.height(16.dp))
+                            val coverModel =
+                                editor.coverBytes ?: if (editor.removeCover) null else playlist.customThumbnail ?: playlist.thumbnail
+                            Box(
+                                modifier = Modifier.size(128.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF282828)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (coverModel != null) {
+                                    AsyncImage(
+                                        model = coverModel,
+                                        contentDescription = null,
+                                        fallback = painterResource(Res.drawable.kanyon_icon),
+                                        error = painterResource(Res.drawable.kanyon_icon),
+                                        contentScale = ContentScale.Crop,
+                                        filterQuality = FilterQuality.Medium,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    Image(
+                                        painter = painterResource(Res.drawable.kanyon_icon),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.fillMaxSize().padding(20.dp).clip(RoundedCornerShape(4.dp)),
+                                    )
+                                }
+                            }
+                            if (editor.canEditCover) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    TextButton(onClick = editor::chooseCover, enabled = !editor.busy) {
+                                        Text(stringResource(Res.string.choose_from_library), color = Color(0xFFB3B3B3), fontSize = 13.sp)
+                                    }
+                                    if (editor.coverBytes != null || (!editor.removeCover && !playlist.customThumbnail.isNullOrBlank())) {
+                                        TextButton(onClick = editor::removeCustomCover, enabled = !editor.busy) {
+                                            Text(stringResource(Res.string.remove_custom_image), color = Color(0xFFB3B3B3), fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            if (editor.canEditMetadata) {
+                                BasicTextField(
+                                    state = editor.name,
+                                    enabled = !editor.busy,
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    textStyle =
+                                        TextStyle(
+                                            color = Color.White,
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                        ),
+                                    cursorBrush = SolidColor(Color(0xFF1DB954)),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                    thickness = 1.dp,
+                                    color = Color(0xFF3E3E3E),
+                                )
+                                if (!playlist.isLocal) {
+                                    Spacer(Modifier.height(16.dp))
+                                    OutlinedTextField(
+                                        state = editor.description,
+                                        label = { Text(stringResource(Res.string.description)) },
+                                        enabled = !editor.busy,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                            if (editor.coverFailed) {
+                                Spacer(Modifier.height(12.dp))
+                                Text(stringResource(Res.string.playlist_cover_update_failed), color = MaterialTheme.colorScheme.error)
+                            }
+                            if (editor.failed) {
+                                Spacer(Modifier.height(12.dp))
+                                Text(stringResource(Res.string.playlist_update_failed), color = MaterialTheme.colorScheme.error)
+                            }
+                            if (editor.draftSongs.isNotEmpty()) {
+                                Spacer(Modifier.height(20.dp))
+                                HorizontalDivider(thickness = 1.dp, color = Color(0xFF282828))
+                                Spacer(Modifier.height(8.dp))
+                            }
                         }
-                        if (editor.coverBytes != null || (!editor.removeCover && !playlist.customThumbnail.isNullOrBlank())) {
-                            TextButton(onClick = editor::removeCustomCover, enabled = !editor.busy) {
-                                Text(stringResource(Res.string.remove_custom_image), color = Color(0xFFB3B3B3), fontSize = 13.sp)
+                    }
+
+                    itemsIndexed(
+                        items = editor.draftSongs,
+                        key = { _, item -> item.mapId },
+                    ) { _, entry ->
+                        ReorderableItem(state = reorderableState, key = entry.mapId) {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .background(Color(0xFF121212))
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                // Left: 48.dp touch target circle-minus remove button
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(48.dp)
+                                            .clickable(enabled = !editor.busy) { editor.requestRemoveSong(entry) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .size(22.dp)
+                                                .border(1.5.dp, Color.White, CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .size(width = 10.dp, height = 1.8.dp)
+                                                    .background(Color.White),
+                                        )
+                                    }
+                                }
+                                // Middle: Title + Artist/Album subtitle
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = entry.song.title,
+                                        color = Color.White,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val subtitle =
+                                        listOfNotNull(
+                                            entry.song.artists.joinToString(", ") { it.name }.takeIf { it.isNotBlank() },
+                                            entry.song.album?.name?.takeIf { it.isNotBlank() },
+                                        ).joinToString(" • ")
+                                    if (subtitle.isNotBlank()) {
+                                        Text(
+                                            text = subtitle,
+                                            color = Color(0xFFB3B3B3),
+                                            fontSize = 13.sp,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                // Right: 48.dp drag handle
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(48.dp)
+                                            .draggableHandle(
+                                                enabled = !editor.busy,
+                                                onDragStarted = { hapticManager.perform(HapticEvent.DRAG_START) },
+                                            ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = MetrolistIcons.Filled.Menu,
+                                        contentDescription = null,
+                                        tint = Color(0xFFB3B3B3),
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 }
-
-                Spacer(Modifier.height(24.dp))
-
-                if (editor.canEditMetadata) {
-                    BasicTextField(
-                        state = editor.name,
-                        enabled = !editor.busy,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        textStyle =
-                            TextStyle(
-                                color = Color.White,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                            ),
-                        cursorBrush = SolidColor(Color(0xFF1DB954)),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        thickness = 1.dp,
-                        color = Color(0xFF3E3E3E),
-                    )
-                    if (!playlist.isLocal) {
-                        Spacer(Modifier.height(20.dp))
-                        OutlinedTextField(
-                            state = editor.description,
-                            label = { Text(stringResource(Res.string.description)) },
-                            enabled = !editor.busy,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-                if (editor.coverFailed) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(Res.string.playlist_cover_update_failed), color = MaterialTheme.colorScheme.error)
-                }
-                if (editor.failed) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(Res.string.playlist_update_failed), color = MaterialTheme.colorScheme.error)
-                }
             }
         }
     }
+
+    editor.pendingRemoveSong?.let { pending ->
+        AlertDialog(
+            onDismissRequest = editor::dismissRemoveSong,
+            title = { Text("Remove song?") },
+            text = { Text("Remove \"${pending.song.title}\" from this playlist?") },
+            confirmButton = {
+                TextButton(
+                    onClick = editor::confirmRemoveSong,
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = editor::dismissRemoveSong,
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.cancel)) }
+            },
+        )
+    }
+
     if (editor.choosingCoverMethod) {
         PlaylistCoverMethodDialog(
             onDismiss = editor::dismissCoverMethod,

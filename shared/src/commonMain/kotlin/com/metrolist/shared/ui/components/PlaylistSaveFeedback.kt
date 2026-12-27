@@ -227,7 +227,7 @@ fun PlaylistSaveFeedback(host: SnackbarHostState) {
             }
 
             else -> {
-                host.showSnackbar(getPluralString(Res.plurals.added_songs_to_playlist, notice.added, notice.added, notice.name))
+                // Suppressed: the floating "Saved to <playlist> | Change | X" toast replaces the old snackbar.
             }
         }
         PlaylistSaves.notices.update { it - notice }

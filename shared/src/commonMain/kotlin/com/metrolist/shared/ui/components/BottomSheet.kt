@@ -282,6 +282,7 @@ fun BottomSheet(
                 val velocityTracker = VelocityTracker()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    if (state.dragLocked) return@awaitEachGesture
                     val headerHeightPx = with(density) { currentHeaderHeight.toPx() }
                     if (state.isCollapsed && down.position.y > headerHeightPx) return@awaitEachGesture
                     val translationY = with(density) { (state.expandedBound - state.value).toPx().coerceAtLeast(0f) }
@@ -520,6 +521,7 @@ class BottomSheetState(
 
     private var onDismissComplete: (() -> Unit)? = null
     internal var isDragging by mutableStateOf(false)
+    internal var dragLocked by mutableStateOf(false)
     private var intermediateHeight by mutableStateOf<Dp?>(null)
     private var animationJob: Job? = null
     private var snapJob: Job? = null
@@ -868,6 +870,7 @@ class BottomSheetState(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
+                if (dragLocked) return Offset.Zero
                 if (isAtExpandedBound && available.y < 0f && !nestedScrollDidDrag) {
                     nestedScrollTopReached = false
                 }
@@ -887,6 +890,7 @@ class BottomSheetState(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
+                if (dragLocked) return Offset.Zero
                 if (source != NestedScrollSource.UserInput) return Offset.Zero
                 if (consumed.y == 0f && available.y > 0f) {
                     nestedScrollTopReached = true
@@ -905,6 +909,7 @@ class BottomSheetState(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
+                if (dragLocked) return Velocity.Zero
                 val shouldSettle = nestedScrollTopReached || nestedScrollDidDrag || (!isAtExpandedBound && !isAtCollapsedBound)
                 isDragging = false
                 nestedScrollTopReached = false
@@ -922,6 +927,7 @@ class BottomSheetState(
                 consumed: Velocity,
                 available: Velocity,
             ): Velocity {
+                if (dragLocked) return Velocity.Zero
                 val stuckBetweenBounds = !isAtExpandedBound && !isAtCollapsedBound && !isDismissed && animationJob?.isActive != true
                 isDragging = false
                 nestedScrollTopReached = false

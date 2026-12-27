@@ -2,6 +2,8 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.components.fastEdgeTap
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -663,11 +665,8 @@ private fun <T> SlimNavigationBarContent(
                     itemModifier(item.key)
                         .weight(1f)
                         .fillMaxHeight()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { onSelect(item.key) },
-                        ).padding(bottom = navBottom),
+                        .fastEdgeTap(onClick = { onSelect(item.key) })
+                        .padding(bottom = navBottom),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
