@@ -674,6 +674,23 @@ class DefaultStreamResolver(
         resolverScope.cancel()
     }
 
+    private fun ensurePlayableCandidate(excluded: Set<String>): Set<String> {
+        val hasEligibleManifest =
+            PlaybackClientCatalog.manifests.any { manifest ->
+                "${manifest.id}__nopo" !in excluded || "${manifest.id}__po" !in excluded
+            }
+        if (hasEligibleManifest) return excluded
+        // Never leave resolution with zero candidates; keep cipherless/tokenless fallbacks eligible.
+        val protectedProfiles =
+            PlaybackClientCatalog.manifests
+                .filter {
+                    val id = it.id
+                    id.startsWith("VISIONOS") || id.startsWith("ANDROID_VR") || id.startsWith("TVHTML5")
+                }.map { "${it.id}__nopo" }
+                .toSet()
+        return if (protectedProfiles.isNotEmpty()) excluded - protectedProfiles else excluded - "VISIONOS_0_1__nopo"
+    }
+
     private suspend fun resolveUncached(
         videoId: String,
         hints: ContentHints,
@@ -691,7 +708,7 @@ class DefaultStreamResolver(
                 active.keys
             }
         val cipherExcluded = BrokenCipherCache.excludedProfiles()
-        val excludedClients = recordedFailures + excludedProfiles + cipherExcluded
+        val excludedClients = ensurePlayableCandidate(recordedFailures + excludedProfiles + cipherExcluded)
         YtLogger.d(TAG, "resolve start hints=${hints.diagnosticSummary()} quality=$audioQuality")
         PlaybackEventLog.info(
             PlaybackEventKind.RESOLVE,

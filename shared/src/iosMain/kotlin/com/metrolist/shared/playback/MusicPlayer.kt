@@ -646,6 +646,7 @@ class MusicPlayer internal constructor(
                 queue = NSOperationQueue.mainQueue,
             ) {
                 cancelPreparedPlayback()
+                playbackCache?.cancelUnusedCaptures()
             }
         configureRemoteCommands()
 
@@ -3174,6 +3175,7 @@ class MusicPlayer internal constructor(
         retireBridgeFile()
         purgeRetiredBridgeFiles()
         playbackCapture = null
+        playbackCache?.cancelUnusedCaptures()
         player.pause()
         remoteTargets.forEach { (command, target) -> command.removeTarget(target) }
         remoteTargets.clear()

@@ -195,6 +195,13 @@ internal class IosPlaybackCache(
             }
         }
 
+    fun cancelUnusedCaptures() {
+        captures.toList().filter { it.users == 0 }.forEach {
+            it.mayPublish = false
+            discard(it)
+        }
+    }
+
     fun close() {
         captures.toList().forEach {
             it.mayPublish = false

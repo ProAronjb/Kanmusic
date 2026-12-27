@@ -16,7 +16,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -70,28 +69,21 @@ internal class ReadThroughAudio(
     suspend fun information(): Pair<String?, Long> = request(0L).metadata.await()
 
     fun prefetchInitialChunk() {
-        if (wholeResponse) return
-        fetchScope.launch {
-            runCatching { request(0L) }
+        synchronized(lock) {
+            if (closed || !acceptingRequests || !job.isActive || wholeResponse) return
+            getOrStartRequestLocked(0L)
         }
     }
 
     private fun prefetchAhead(offset: Long) {
-        if (wholeResponse) return
-        val knownTotal = synchronized(lock) { total } ?: return
-        val baseChunk = offset / chunkSize * chunkSize
-        for (step in 1L..2L) {
-            val nextStart = baseChunk + chunkSize * step
-            if (nextStart >= knownTotal) break
-            val shouldFetch =
-                synchronized(lock) {
-                    !closed && acceptingRequests && job.isActive &&
-                        requests[nextStart]?.takeUnless { it.result.isCancelled } == null
-                }
-            if (shouldFetch) {
-                fetchScope.launch {
-                    runCatching { request(nextStart) }
-                }
+        synchronized(lock) {
+            if (closed || !acceptingRequests || !job.isActive || wholeResponse) return
+            val knownTotal = total ?: return
+            val baseChunk = offset / chunkSize * chunkSize
+            for (step in 1L..2L) {
+                val nextStart = baseChunk + chunkSize * step
+                if (nextStart >= knownTotal) break
+                getOrStartRequestLocked(nextStart)
             }
         }
     }
@@ -176,75 +168,79 @@ internal class ReadThroughAudio(
         return synchronized(lock) {
             context.ensureActive()
             check(job.isActive && acceptingRequests) { "Playback capture is closed or unused" }
-            val start = if (wholeResponse) 0L else offset
-            requests[start]?.takeUnless { it.result.isCancelled }?.let { return@synchronized it }
-            val request = Request(start)
-            request.result =
-                fetchScope.async(start = CoroutineStart.LAZY) {
-                    try {
-                        slots.withPermit {
-                            val expected = synchronized(lock) { total }
-                            val currentResource = resourceForRequest().copy(rangeChunkSizeBytes = chunkSize)
-                            val writeBytes: suspend (Long, ByteArray, Int) -> Unit = { position, bytes, length ->
-                                val context = currentCoroutineContext()
-                                synchronized(lock) {
-                                    context.ensureActive()
-                                    check(!closed)
-                                    write(position, bytes, length)
-                                    writtenEnds[start] = maxOf(writtenEnds[start] ?: start, position + length)
-                                    request.availableEnd = position + length
-                                    changes.value++
-                                }
-                            }
-                            val result =
-                                if (currentResource.isSabr) {
-                                    // shortcut: prepare the whole SABR file, use progressive fragments when startup latency requires it.
-                                    val size = fetchSabrAudio(client, currentResource, maxBytes, write = writeBytes)
-                                    AudioRangeResult(currentResource.mimeType, size, size, partial = false)
-                                } else {
-                                    fetchAudioRange(
-                                        client,
-                                        currentResource,
-                                        start,
-                                        expected,
-                                        maxBytes,
-                                        onResponse = { mime, size, partial ->
-                                            // AVFoundation needs a length before decoding; leave unbounded streams to native HTTPS.
-                                            checkNotNull(size) { "Playback capture requires an audio length" }
-                                            val context = currentCoroutineContext()
-                                            synchronized(lock) {
-                                                context.ensureActive()
-                                                check(!closed)
-                                                if (start == 0L) wholeResponse = !partial
-                                                mimeType = mime ?: mimeType
-                                                total = size
-                                                request.metadata.complete(mimeType to size)
-                                            }
-                                        },
-                                        write = writeBytes,
-                                    )
-                                }
-                            synchronized(lock) {
-                                check(isCompleteAudioDownload(result.total, total)) { "Captured audio length does not match" }
-                                total = result.total
-                                mimeType = result.mimeType ?: mimeType
-                                request.metadata.complete(mimeType to result.total)
-                            }
-                        }
-                    } catch (error: Throwable) {
-                        synchronized(lock) {
-                            request.failure = error
-                            request.metadata.completeExceptionally(error)
-                            changes.value++
-                        }
-                        throw error
-                    } finally {
-                        onRequestFinished()
-                    }
-                }
-            requests[start] = request
-            request.result.start()
-            request
+            getOrStartRequestLocked(offset)
         }
+    }
+
+    private fun getOrStartRequestLocked(offset: Long): Request {
+        val start = if (wholeResponse) 0L else offset
+        requests[start]?.takeUnless { it.result.isCancelled }?.let { return it }
+        val request = Request(start)
+        request.result =
+            fetchScope.async(start = CoroutineStart.LAZY) {
+                try {
+                    slots.withPermit {
+                        val expected = synchronized(lock) { total }
+                        val currentResource = resourceForRequest().copy(rangeChunkSizeBytes = chunkSize)
+                        val writeBytes: suspend (Long, ByteArray, Int) -> Unit = { position, bytes, length ->
+                            val writeContext = currentCoroutineContext()
+                            synchronized(lock) {
+                                writeContext.ensureActive()
+                                check(!closed)
+                                write(position, bytes, length)
+                                writtenEnds[start] = maxOf(writtenEnds[start] ?: start, position + length)
+                                request.availableEnd = position + length
+                                changes.value++
+                            }
+                        }
+                        val result =
+                            if (currentResource.isSabr) {
+                                // shortcut: prepare the whole SABR file, use progressive fragments when startup latency requires it.
+                                val size = fetchSabrAudio(client, currentResource, maxBytes, write = writeBytes)
+                                AudioRangeResult(currentResource.mimeType, size, size, partial = false)
+                            } else {
+                                fetchAudioRange(
+                                    client,
+                                    currentResource,
+                                    start,
+                                    expected,
+                                    maxBytes,
+                                    onResponse = { mime, size, partial ->
+                                        // AVFoundation needs a length before decoding; leave unbounded streams to native HTTPS.
+                                        checkNotNull(size) { "Playback capture requires an audio length" }
+                                        val responseContext = currentCoroutineContext()
+                                        synchronized(lock) {
+                                            responseContext.ensureActive()
+                                            check(!closed)
+                                            if (start == 0L) wholeResponse = !partial
+                                            mimeType = mime ?: mimeType
+                                            total = size
+                                            request.metadata.complete(mimeType to size)
+                                        }
+                                    },
+                                    write = writeBytes,
+                                )
+                            }
+                        synchronized(lock) {
+                            check(isCompleteAudioDownload(result.total, total)) { "Captured audio length does not match" }
+                            total = result.total
+                            mimeType = result.mimeType ?: mimeType
+                            request.metadata.complete(mimeType to result.total)
+                        }
+                    }
+                } catch (error: Throwable) {
+                    synchronized(lock) {
+                        request.failure = error
+                        request.metadata.completeExceptionally(error)
+                        changes.value++
+                    }
+                    throw error
+                } finally {
+                    onRequestFinished()
+                }
+            }
+        requests[start] = request
+        request.result.start()
+        return request
     }
 }

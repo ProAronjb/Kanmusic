@@ -13,6 +13,7 @@ import kotlin.time.Clock
  */
 object BrokenCipherCache {
     private const val TTL_MS = 10 * 60 * 1000L
+    private const val MAX_TRACKED_HASHES = 16
     private val PLAYER_HASH_PATTERN = Regex("player=([A-Za-z0-9_-]+)")
     private val CIPHER_DEPENDENT_PROFILES =
         setOf(
@@ -44,9 +45,14 @@ object BrokenCipherCache {
     }
 
     fun markBroken(playerHash: String) {
-        val expiresAt = Clock.System.now().toEpochMilliseconds() + TTL_MS
+        val now = Clock.System.now().toEpochMilliseconds()
+        val expiresAt = now + TTL_MS
         synchronized(lock) {
-            pruneLocked(expiresAt - TTL_MS)
+            pruneLocked(now)
+            if (brokenHashes.size >= MAX_TRACKED_HASHES && playerHash !in brokenHashes) {
+                val oldestKey = brokenHashes.minByOrNull { it.value }?.key
+                if (oldestKey != null) brokenHashes.remove(oldestKey)
+            }
             brokenHashes[playerHash] = expiresAt
         }
     }
@@ -59,7 +65,14 @@ object BrokenCipherCache {
         }
     }
 
-    fun excludedProfiles(): Set<String> = if (hasBrokenCipher()) CIPHER_DEPENDENT_PROFILES else emptySet()
+    fun excludedProfiles(): Set<String> =
+        if (hasBrokenCipher()) {
+            CIPHER_DEPENDENT_PROFILES.filterNot {
+                it.startsWith("VISIONOS") || it.startsWith("ANDROID_VR") || it.startsWith("TVHTML5")
+            }.toSet()
+        } else {
+            emptySet()
+        }
 
     private fun pruneLocked(nowMs: Long) {
         brokenHashes.entries.removeAll { it.value <= nowMs }

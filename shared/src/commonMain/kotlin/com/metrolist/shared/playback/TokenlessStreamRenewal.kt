@@ -6,6 +6,8 @@ import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import com.metrolist.shared.youtube.playback.WebPoTokenHealth
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,6 +27,7 @@ object TokenlessStreamRenewal {
     internal const val RETRY_DELAY_MS = 5_000L
     internal const val MAX_ATTEMPTS = 1
     private const val MAX_ATTEMPTED_TRACKS = 64
+    private val attemptedLock = SynchronizedObject()
     private val attemptedVideoIds = LinkedHashSet<String>()
 
     // Renewing swaps to a tokenized stream; while web tokens are rejected or the cipher is broken,
@@ -63,7 +66,7 @@ object TokenlessStreamRenewal {
     ) {
         resources.collectLatest { resource ->
             if (resource == null || !needsRenewal(resource)) return@collectLatest
-            if (resource.videoId in attemptedVideoIds) return@collectLatest
+            if (synchronized(attemptedLock) { resource.videoId in attemptedVideoIds }) return@collectLatest
             var previousPosition = positions.value
             var mediaProgress = 0L
             repeat(MAX_ATTEMPTS) { attempt ->
@@ -75,10 +78,12 @@ object TokenlessStreamRenewal {
                         (mediaProgress >= BACKGROUND_RENEW_AFTER_MEDIA_MS || position >= BACKGROUND_RENEW_AFTER_MEDIA_MS)
                 }
                 if (BrokenCipherCache.hasBrokenCipher()) return@collectLatest
-                if (attemptedVideoIds.size >= MAX_ATTEMPTED_TRACKS) {
-                    attemptedVideoIds.remove(attemptedVideoIds.first())
+                synchronized(attemptedLock) {
+                    if (attemptedVideoIds.size >= MAX_ATTEMPTED_TRACKS) {
+                        attemptedVideoIds.remove(attemptedVideoIds.first())
+                    }
+                    attemptedVideoIds.add(resource.videoId)
                 }
-                attemptedVideoIds.add(resource.videoId)
                 if (renew(resource)) return@collectLatest
                 if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MS)
             }
