@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -612,9 +613,29 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
                                         )
                                     }
                                 }
+                                // Cover art thumbnail
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color(0xFF282828)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AsyncImage(
+                                        model = entry.song.thumbnail,
+                                        contentDescription = null,
+                                        fallback = painterResource(Res.drawable.kanyon_icon),
+                                        error = painterResource(Res.drawable.kanyon_icon),
+                                        contentScale = ContentScale.Crop,
+                                        filterQuality = FilterQuality.Low,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
                                 // Middle: Title + Artist/Album subtitle
                                 Column(
-                                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                                    modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Text(
@@ -635,7 +656,7 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
                                             text = subtitle,
                                             color = Color(0xFFB3B3B3),
                                             fontSize = 13.sp,
-                                            maxLines = 2,
+                                            maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
@@ -822,8 +843,27 @@ internal fun MobileSystemPlaylistOrderDialog(
                                         )
                                     }
                                 }
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color(0xFF282828)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AsyncImage(
+                                        model = song.thumbnail,
+                                        contentDescription = null,
+                                        fallback = painterResource(Res.drawable.kanyon_icon),
+                                        error = painterResource(Res.drawable.kanyon_icon),
+                                        contentScale = ContentScale.Crop,
+                                        filterQuality = FilterQuality.Low,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
                                 Column(
-                                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                                    modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Text(
@@ -844,7 +884,7 @@ internal fun MobileSystemPlaylistOrderDialog(
                                             text = subtitle,
                                             color = Color(0xFFB3B3B3),
                                             fontSize = 13.sp,
-                                            maxLines = 2,
+                                            maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
