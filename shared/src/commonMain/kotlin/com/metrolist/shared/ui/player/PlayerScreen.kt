@@ -3732,7 +3732,7 @@ fun PlayerScreen(
                                                             modifier = Modifier.fillMaxWidth().weight(1f).then(queueFocusModifier),
                                                             nestedScrollConnection =
                                                                 queueSheetState.preUpPostDownNestedScrollConnection,
-                                                            onReorderingChanged = { queueSheetState.dragLocked = it },
+                                                            onReorderingChanged = { dragging -> queueSheetState.dragLocked = dragging },
                                                             backHandlerEnabled = isPlayerBackHandlerEnabled && queueHandlesBack,
                                                             handleDismissalBack = false,
                                                         )

@@ -1567,6 +1567,7 @@ fun QueueScreen(
     viewModel: PlayerViewModel,
     session: QueueSession = rememberQueueSession(viewModel),
     nestedScrollConnection: NestedScrollConnection? = null,
+    onReorderingChanged: (Boolean) -> Unit = {},
     backHandlerEnabled: Boolean = true,
     handleDismissalBack: Boolean = true,
 ) {
@@ -1854,6 +1855,7 @@ fun QueueScreen(
         onDismiss = onClose,
         modifier = modifier,
         nestedScrollConnection = nestedScrollConnection,
+        onReorderingChanged = onReorderingChanged,
         backHandlerEnabled = backHandlerEnabled,
         handleDismissalBack = handleDismissalBack,
         reorderEnabled = !awaitingReorder,

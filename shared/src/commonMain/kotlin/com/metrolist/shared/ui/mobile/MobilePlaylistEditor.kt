@@ -59,6 +59,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.choose_from_library
@@ -74,7 +75,6 @@ import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.canEdit
-import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.playlist.PlaylistPartiallyUpdatedException
 import com.metrolist.shared.playlist.moveSongInStoredPlaylist
 import com.metrolist.shared.playlist.removeSongsFromStoredPlaylist
@@ -223,12 +223,7 @@ internal class MobilePlaylistEditor(
                                 ?: database.dao().findPlaylistEntity(playlistId.removePrefix("VL"))
                         val localId = entity?.id ?: playlistId
                         database.dao().playlistSongs(localId).first().map { entry ->
-                            val item =
-                                entry.song.toSongItem().copy(
-                                    playlistSetVideoId = entry.map.setVideoId,
-                                    playlistLocalMappingId = entry.map.id,
-                                )
-                            EditablePlaylistSong(entry.map.id, item)
+                            EditablePlaylistSong(entry.map.id, entry.toSongItem())
                         }
                     }.getOrDefault(emptyList())
                 if (this@MobilePlaylistEditor.playlist?.id == playlistId) {
