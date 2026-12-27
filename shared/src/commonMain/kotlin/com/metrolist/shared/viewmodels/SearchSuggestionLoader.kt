@@ -77,7 +77,11 @@ internal class SearchSuggestionLoader(
         requestedQuery: String,
         id: Int,
     ) {
-        val suggestions = withTimeoutOrNull(REQUEST_TIMEOUT) { fetch(requestedQuery) }
+        var suggestions = withTimeoutOrNull(REQUEST_TIMEOUT) { fetch(requestedQuery) }
+        if (suggestions == null && query == requestedQuery) {
+            delay(350.milliseconds)
+            suggestions = withTimeoutOrNull(REQUEST_TIMEOUT) { fetch(requestedQuery) }
+        }
         if (suggestions == null) {
             failures++
             delayNextRequest()
@@ -98,9 +102,9 @@ internal class SearchSuggestionLoader(
     }
 
     private companion object {
-        val REQUEST_INTERVAL = 300.milliseconds
-        val REQUEST_TIMEOUT = 10.seconds
+        val REQUEST_INTERVAL = 220.milliseconds
+        val REQUEST_TIMEOUT = 5.seconds
         const val MAX_ACTIVE_REQUESTS = 2
-        const val MAX_BACKOFF_STEPS = 5
+        const val MAX_BACKOFF_STEPS = 1
     }
 }

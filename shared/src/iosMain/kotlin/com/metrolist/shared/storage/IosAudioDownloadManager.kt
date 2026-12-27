@@ -356,6 +356,23 @@ class IosAudioDownloadManager(
         }
     }
 
+    suspend fun validateDownloadsOnDisk() {
+        ready.await()
+        withContext(Dispatchers.IO) {
+            storageMutex.withLock {
+                val entries = database.dao().cachedAudioByKind(KIND_DOWNLOAD).first()
+                for (raw in entries) {
+                    val entry = rebaseEntryIfNeeded(raw)
+                    val size = if (isManagedAudioPath(entry.filePath, KIND_DOWNLOAD)) audioSize(entry.filePath) else 0L
+                    if (size < MINIMUM_AUDIO_BYTES) {
+                        removeStoredAudio(entry)
+                    }
+                }
+            }
+        }
+        queueMutex.withLock { publishLiveProgressLocked() }
+    }
+
     suspend fun removeDownload(songId: String): Boolean {
         ready.await()
         val song = database.dao().getSongById(songId)?.toSongItem()
@@ -438,7 +455,26 @@ class IosAudioDownloadManager(
                 val entry = rebaseEntryIfNeeded(rawEntry)
                 val size = if (isManagedAudioPath(entry.filePath, entry.kind)) audioSize(entry.filePath) else 0L
                 if (size < MINIMUM_AUDIO_BYTES) {
+                    PlaybackEventLog.warn(
+                        PlaybackEventKind.PLAYER,
+                        "Local download missing or too small; falling back to online stream",
+                        videoId = song.id,
+                    )
                     removeStoredAudio(entry)
+                    return@withLock null
+                }
+                if (entry.filePath.endsWith(".webm", ignoreCase = true) ||
+                    entry.mimeType?.contains("webm", ignoreCase = true) == true
+                ) {
+                    PlaybackEventLog.warn(
+                        PlaybackEventKind.PLAYER,
+                        "Local download uses unplayable WebM container; falling back to online stream",
+                        videoId = song.id,
+                    )
+                    if (entry.kind == KIND_CACHE) removeStoredAudio(entry) else database.withDatabaseTransaction {
+                        database.dao().upsert(quarantineAudioDownload(entry))
+                        database.dao().updateDownloadedInfo(song.id, false, null)
+                    }
                     return@withLock null
                 }
                 if (!allowOpusRemux && isOpusMp4(entry.filePath)) {

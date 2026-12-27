@@ -509,6 +509,15 @@ internal fun MobileSongCollectionScreen(
     var isLoading by remember(type, localPlaylistId) { mutableStateOf(true) }
     var loadError by remember(type, localPlaylistId) { mutableStateOf(false) }
     var retryGeneration by remember(type, localPlaylistId) { mutableIntStateOf(0) }
+    var isRefreshing by remember(type, localPlaylistId) { mutableStateOf(false) }
+    LaunchedEffect(localPlaylistId, type) {
+        val targetId = localPlaylistId?.removePrefix("VL")
+        PlaylistRefreshSignal.updates.collect { updatedId ->
+            if (targetId != null && updatedId == targetId) {
+                retryGeneration++
+            }
+        }
+    }
     val defaultPlaylistSort = if (localPlaylistId != null) Settings.shared.playlistSongSort else Settings.shared.likedSongSort
     val defaultPlaylistDirection =
         if (localPlaylistId != null) Settings.shared.playlistSongSortDirection else Settings.shared.likedSongSortDirection
@@ -874,6 +883,38 @@ internal fun MobileSongCollectionScreen(
                     null,
                 )
             }
+            val playlistPullState = rememberPullToRefreshState()
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                state = playlistPullState,
+                onRefresh = {
+                    if (!isRefreshing) {
+                        isRefreshing = true
+                        scope.launch {
+                            try {
+                                withTimeoutOrNull(12_000L) {
+                                    when {
+                                        isLikedCollection -> {
+                                            runCatching { SongLikeState.refreshLikesFromRemote() }
+                                        }
+
+                                        localPlaylistId != null -> {
+                                            retryGeneration++
+                                        }
+
+                                        else -> {
+                                            retryGeneration++
+                                        }
+                                    }
+                                }
+                            } finally {
+                                isRefreshing = false
+                            }
+                        }
+                    }
+                },
+                modifier = modifier.fillMaxSize(),
+            ) {
             PlaylistContent(
                 isTrackSelected = { selection.isSelected(key(it)) },
                 trackContainer = { song, isSuggestion, content ->
@@ -1219,8 +1260,9 @@ internal fun MobileSongCollectionScreen(
                 currentSongOccurrenceKey = if (isLikedCollection) null else playbackState.currentSongOccurrenceKey,
                 isPlaying = playbackState.isPlaying,
                 contentPadding = PaddingValues(bottom = bottomContentPadding),
-                modifier = modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
             )
+            }
             PopupVisibility(visible = confirmRemoveSelected) {
                 AlertDialog(
                     onDismissRequest = { confirmRemoveSelected = false },

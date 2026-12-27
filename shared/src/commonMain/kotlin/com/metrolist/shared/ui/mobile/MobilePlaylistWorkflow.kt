@@ -23,7 +23,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+
+internal object PlaylistRefreshSignal {
+    private val _updates = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val updates = _updates.asSharedFlow()
+
+    fun notifyUpdated(playlistId: String) {
+        _updates.tryEmit(playlistId.removePrefix("VL"))
+    }
+}
 
 internal data class PlaylistSavedToast(
     val song: SongItem,
@@ -97,6 +108,7 @@ internal class MobilePlaylistWorkflow(
                     submit()
                     Settings.shared.lastUsedPlaylistId = dest.id
                     Settings.shared.lastUsedPlaylistName = dest.name
+                    PlaylistRefreshSignal.notifyUpdated(dest.id)
                     showSavedToast(singleSong, dest.id, dest.name)
                 } else {
                     busy = false
@@ -260,6 +272,8 @@ internal class MobilePlaylistWorkflow(
                         removeSongFromStoredPlaylist(database, GlobalYouTubeRepository.instance, previousId, singleSong)
                     }
                     submit()
+                    destinations.forEach { PlaylistRefreshSignal.notifyUpdated(it.id) }
+                    if (previousId != null) PlaylistRefreshSignal.notifyUpdated(previousId)
                     val lastDest = destinations.last()
                     Settings.shared.lastUsedPlaylistId = lastDest.id
                     Settings.shared.lastUsedPlaylistName = lastDest.name

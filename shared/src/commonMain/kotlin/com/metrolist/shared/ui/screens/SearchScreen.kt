@@ -337,7 +337,11 @@ fun SearchBar(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .focusRequester(focusRequester),
+                                .focusRequester(focusRequester)
+                                .onFocusChanged {
+                                    isFocused = it.isFocused
+                                    if (!it.isFocused) tvKeyboardRequested = false
+                                },
                         placeholder = { Text(text = placeholder, color = Color(0xFF555555), maxLines = 1, overflow = TextOverflow.Clip) },
                         leadingIcon = {
                             if (isQuerySubmitted) {
