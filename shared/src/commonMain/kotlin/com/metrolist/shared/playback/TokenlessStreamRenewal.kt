@@ -1,6 +1,7 @@
 package com.metrolist.shared.playback
 
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
+import com.metrolist.shared.youtube.playback.BrokenCipherCache
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackResource
@@ -22,11 +23,15 @@ object TokenlessStreamRenewal {
     internal const val BACKGROUND_RENEW_AFTER_MEDIA_MS = 20_000L
     internal const val RESOLVE_TIMEOUT_MS = 6_000L
     internal const val RETRY_DELAY_MS = 5_000L
-    internal const val MAX_ATTEMPTS = 3
+    internal const val MAX_ATTEMPTS = 1
+    private const val MAX_ATTEMPTED_TRACKS = 64
+    private val attemptedVideoIds = LinkedHashSet<String>()
 
-    // Renewing swaps to a tokenized stream; while web tokens are rejected, the tokenless profiles are what keeps playing.
+    // Renewing swaps to a tokenized stream; while web tokens are rejected or the cipher is broken,
+    // tokenless profiles keep playing and proactive renewal must not saturate the network.
     fun needsRenewal(resource: PlaybackResource): Boolean =
-        resource.profileId.endsWith("__nopo") &&
+        !BrokenCipherCache.hasBrokenCipher() &&
+            resource.profileId.endsWith("__nopo") &&
             !(resource.profileId in WebPoTokenHealth.TOKENLESS_PROFILES && WebPoTokenHealth.tokensRejected()) &&
             resource.clientName != "local" && !resource.isLive
 
@@ -58,6 +63,7 @@ object TokenlessStreamRenewal {
     ) {
         resources.collectLatest { resource ->
             if (resource == null || !needsRenewal(resource)) return@collectLatest
+            if (resource.videoId in attemptedVideoIds) return@collectLatest
             var previousPosition = positions.value
             var mediaProgress = 0L
             repeat(MAX_ATTEMPTS) { attempt ->
@@ -68,6 +74,11 @@ object TokenlessStreamRenewal {
                     isActive() && !nearEnd &&
                         (mediaProgress >= BACKGROUND_RENEW_AFTER_MEDIA_MS || position >= BACKGROUND_RENEW_AFTER_MEDIA_MS)
                 }
+                if (BrokenCipherCache.hasBrokenCipher()) return@collectLatest
+                if (attemptedVideoIds.size >= MAX_ATTEMPTED_TRACKS) {
+                    attemptedVideoIds.remove(attemptedVideoIds.first())
+                }
+                attemptedVideoIds.add(resource.videoId)
                 if (renew(resource)) return@collectLatest
                 if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MS)
             }

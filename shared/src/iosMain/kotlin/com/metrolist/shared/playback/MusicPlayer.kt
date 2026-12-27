@@ -316,6 +316,7 @@ class MusicPlayer internal constructor(
     private var startupReadyLogged = false
     private var startupPlayingLogged = false
     private var startupLastWaitReason: String? = null
+    private var wasMidSongStalled = false
     private var playbackInstanceId = 0L
     private val sampleChanges = Channel<Unit>(Channel.CONFLATED)
     private var playbackObservation: IosPlaybackObservation? = null
@@ -752,10 +753,17 @@ class MusicPlayer internal constructor(
                 val _ = completeCrossfadeBridge()
                 val activePlayer = player
                 val isRendering = activePlayer.timeControlStatus == AVPlayerTimeControlStatusPlaying
-                _isWaitingToPlay.value = activePlayer.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+                val currentItem = activePlayer.currentItem
+                val isStalledOrBuffering =
+                    wantsPlayback && (
+                        currentItem == null ||
+                            currentItem.status != AVPlayerItemStatusReadyToPlay ||
+                            activePlayer.timeControlStatus != AVPlayerTimeControlStatusPlaying ||
+                            activePlayer.rate == 0f
+                        )
+                _isWaitingToPlay.value = isStalledOrBuffering
                 val rawCurrentSec = CMTimeGetSeconds(activePlayer.currentTime())
                 val currentSec = if (rawCurrentSec.isFinite() && rawCurrentSec >= 0.0) rawCurrentSec else null
-                val currentItem = activePlayer.currentItem
                 if (currentItem != null) {
                     if (currentItem.status == AVPlayerItemStatusFailed) {
                         handlePlaybackFailed()
@@ -836,6 +844,26 @@ class MusicPlayer internal constructor(
                                 }
                         }
                         _bufferedPosition.value = loadedPlaybackBufferEndMs(currentMs, durationMs, loadedRanges)
+                        if (isStalledOrBuffering && currentMs > 0L) {
+                            if (!wasMidSongStalled) {
+                                wasMidSongStalled = true
+                                val loadedAheadMs = (_bufferedPosition.value - currentMs).coerceAtLeast(0L)
+                                PlaybackEventLog.warn(
+                                    PlaybackEventKind.PLAYER,
+                                    "Playback stalled",
+                                    videoId = _currentSong.value?.id,
+                                    details =
+                                        mapOf(
+                                            "positionMs" to currentMs.toString(),
+                                            "loadedAheadMs" to loadedAheadMs.toString(),
+                                            "timeControlStatus" to activePlayer.timeControlStatus.toString(),
+                                            "reasonForWaitingToPlay" to (activePlayer.reasonForWaitingToPlay ?: "unknown"),
+                                        ),
+                                )
+                            }
+                        } else if (!isStalledOrBuffering) {
+                            wasMidSongStalled = false
+                        }
                         val itemReadyAndActive = currentItem.status == AVPlayerItemStatusReadyToPlay && (isRendering || !wantsPlayback)
                         if (currentSec != null && !isResourceReloadSeekPending && !isPositionSeekPending && itemReadyAndActive) {
                             _currentPosition.value = currentMs.coerceAtMost(_duration.value.takeIf { it > 0L } ?: Long.MAX_VALUE)
@@ -912,6 +940,7 @@ class MusicPlayer internal constructor(
         }
 
     private fun startPlaybackImmediately(target: AVPlayer = player) {
+        if (target.currentItem == null) return
         target.play()
         if (_playbackSpeed.value != 1f) {
             target.rate = _playbackSpeed.value
@@ -1335,6 +1364,7 @@ class MusicPlayer internal constructor(
             startupReadyLogged = false
             startupPlayingLogged = false
             startupLastWaitReason = null
+            wasMidSongStalled = false
             val deliveryMode =
                 when {
                     capture != null -> "resourceLoader"
@@ -1933,8 +1963,11 @@ class MusicPlayer internal constructor(
             resource != null &&
             resource.isDirectFile &&
             !resource.isSabr &&
+            !resource.useRangeChunks &&
             !resource.requireBoundedRange &&
             !resource.isWebmOpus() &&
+            !url.contains("googlevideo.com", ignoreCase = true) &&
+            (resource.contentLengthBytes ?: 0L) <= 2_000_000L &&
             !song.isLocal &&
             (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true))
 

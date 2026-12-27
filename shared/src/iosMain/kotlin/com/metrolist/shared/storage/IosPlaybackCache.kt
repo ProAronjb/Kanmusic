@@ -159,6 +159,9 @@ internal class IosPlaybackCache(
             IosPlaybackCapture(resource, reservation, path, file, client, scope, onFilesChanged, remuxOpus).also {
                 it.mayPublish = publish
                 it.retainOwner()
+                if (!remuxOpus && !resource.isSabr) {
+                    it.prefetchInitialChunk()
+                }
                 captures.add(it)
             }
         }.getOrNull()
@@ -326,6 +329,10 @@ internal class IosPlaybackCapture(
                 OpusMp4Remuxer.remux(input)
             }.onFailure { if (it is CancellationException) throw it }
         }
+
+    internal fun prefetchInitialChunk() {
+        source.prefetchInitialChunk()
+    }
 
     internal suspend fun playbackInformation(): Pair<String?, Long> =
         remuxed()?.await()?.getOrThrow()?.let { "audio/mp4" to it.size.toLong() } ?: source.information()

@@ -176,7 +176,7 @@ class DefaultStreamResolver(
                         val startTime = Clock.System.now().toEpochMilliseconds()
                         try {
                             val completed =
-                                withTimeoutOrNull(12_000L.milliseconds) {
+                                withTimeoutOrNull(4_000L.milliseconds) {
                                     currentExtractionCooldown().run(resetOnSuccess = false) { extractor.prewarm() }
                                     true
                                 } == true
@@ -690,7 +690,8 @@ class DefaultStreamResolver(
                 if (active.isEmpty()) failedProfiles.remove(failureKey) else failedProfiles[failureKey] = active.toMutableMap()
                 active.keys
             }
-        val excludedClients = recordedFailures + excludedProfiles
+        val cipherExcluded = BrokenCipherCache.excludedProfiles()
+        val excludedClients = recordedFailures + excludedProfiles + cipherExcluded
         YtLogger.d(TAG, "resolve start hints=${hints.diagnosticSummary()} quality=$audioQuality")
         PlaybackEventLog.info(
             PlaybackEventKind.RESOLVE,

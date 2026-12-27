@@ -16,6 +16,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -36,7 +37,7 @@ internal class ReadThroughAudio(
     private val requests = mutableMapOf<Long, Request>()
     private val writtenEnds = mutableMapOf<Long, Long>()
     private val changes = MutableStateFlow(0L)
-    private val chunkSize = resource.rangeChunkSizeBytes.coerceIn(1L, FAST_START_RANGE_BYTES)
+    private val chunkSize = resource.rangeChunkSizeBytes.takeIf { it > 0L }?.coerceIn(1L, FAST_START_RANGE_BYTES) ?: FAST_START_RANGE_BYTES
     private var total = resource.contentLengthBytes?.takeIf { it > 0L }
     private var mimeType = resource.mimeType
     private var wholeResponse = resource.isSabr
@@ -68,6 +69,33 @@ internal class ReadThroughAudio(
 
     suspend fun information(): Pair<String?, Long> = request(0L).metadata.await()
 
+    fun prefetchInitialChunk() {
+        if (wholeResponse) return
+        fetchScope.launch {
+            runCatching { request(0L) }
+        }
+    }
+
+    private fun prefetchAhead(offset: Long) {
+        if (wholeResponse) return
+        val knownTotal = synchronized(lock) { total } ?: return
+        val baseChunk = offset / chunkSize * chunkSize
+        for (step in 1L..2L) {
+            val nextStart = baseChunk + chunkSize * step
+            if (nextStart >= knownTotal) break
+            val shouldFetch =
+                synchronized(lock) {
+                    !closed && acceptingRequests && job.isActive &&
+                        requests[nextStart]?.takeUnless { it.result.isCancelled } == null
+                }
+            if (shouldFetch) {
+                fetchScope.launch {
+                    runCatching { request(nextStart) }
+                }
+            }
+        }
+    }
+
     suspend fun readAt(
         offset: Long,
         length: Int,
@@ -76,6 +104,7 @@ internal class ReadThroughAudio(
         val size = information().second
         if (offset >= size) return ByteArray(0)
         val request = request(offset / chunkSize * chunkSize)
+        prefetchAhead(offset)
         while (true) {
             val revision = changes.value
             val bytes =

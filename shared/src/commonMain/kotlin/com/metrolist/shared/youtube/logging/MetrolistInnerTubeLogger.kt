@@ -3,12 +3,14 @@ package com.metrolist.shared.youtube.logging
 import com.metrolist.innertubex.InnerTubeLogEvent
 import com.metrolist.innertubex.InnerTubeLogLevel
 import com.metrolist.innertubex.InnerTubeLogger
+import com.metrolist.shared.youtube.playback.BrokenCipherCache
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLevel
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 
 object MetrolistInnerTubeLogger : InnerTubeLogger {
     override fun log(event: InnerTubeLogEvent) {
+        BrokenCipherCache.markBrokenFromLog(event.tag, event.message)
         if (event.tag.contains("Sabr", ignoreCase = true)) {
             when (event.level) {
                 InnerTubeLogLevel.DEBUG -> {
