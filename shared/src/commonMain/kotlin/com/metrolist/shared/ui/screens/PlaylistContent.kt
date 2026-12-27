@@ -230,7 +230,6 @@ fun PlaylistContent(
     val isPlayingState = rememberUpdatedState(isPlaying)
     val canEdit = playlist?.canEdit == true
     val onAddSong = onAddSong.takeIf { canEdit }
-    val onEdit = onEdit.takeIf { canEdit }
     val headerPlaylist = remember(playlist, artworkSongs) { playlist?.withLocalArtwork(artworkSongs) }
     val reportedSongCount = playlist?.songCount?.takeIf { it.isNotBlank() }
     val totalSongLabel =
@@ -766,19 +765,6 @@ fun PlaylistContent(
                                                             )
                                                         }
                                                     }
-                                                    if (onMoreOptions != null) {
-                                                        IconButton(
-                                                            onClick = onMoreOptions,
-                                                            modifier = Modifier.size(40.dp),
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = MetrolistIcons.Filled.MoreHoriz,
-                                                                contentDescription = null,
-                                                                tint = Color.White,
-                                                                modifier = Modifier.size(24.dp),
-                                                            )
-                                                        }
-                                                    }
                                                 }
                                                 if (showPlayback) {
                                                     Row(
@@ -912,9 +898,9 @@ fun PlaylistContent(
                                 }
                             }
 
-                            if (loadingHeader == null && (searchEnabled || isSearchOpen)) {
+                            if (loadingHeader == null && (searchEnabled || isSearchOpen || aboveOrderControls != null)) {
                                 item(key = "order_controls") {
-                                    Box(itemModifier.then(controlsModifier)) {
+                                    Box(itemModifier.padding(top = 0.dp, bottom = 4.dp).then(controlsModifier)) {
                                         InlineSearchRow(
                                             onSearchToggle = toggleSearch.takeIf { searchEnabled && !reorderMode && searchOpen == null },
                                             isSearchOpen = isSearchOpen,

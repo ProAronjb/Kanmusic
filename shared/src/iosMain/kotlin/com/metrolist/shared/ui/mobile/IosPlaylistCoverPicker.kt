@@ -19,10 +19,13 @@ import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
+import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIGraphicsImageRendererFormat
 import platform.UIKit.UIImage
+import platform.UIKit.UIPresentationController
 import platform.UIKit.UIViewController
+import platform.UIKit.presentationController
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
@@ -30,6 +33,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 internal const val MAX_IOS_PLAYLIST_COVER_BYTES = 16 * 1024 * 1024
+
+// Strong reference keeps the weak PHPickerViewController delegate alive until dismissed.
+private var activePickerDelegate: PlaylistCoverPickerDelegate? = null
 
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun pickIosPlaylistCover(presenter: UIViewController): ByteArray? =
@@ -40,7 +46,10 @@ internal suspend fun pickIosPlaylistCover(presenter: UIViewController): ByteArra
                     result.fold({ continuation.resume(it) }, { continuation.resumeWithException(it) })
                 }
             }
-        continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { delegate.cancel() } }
+        activePickerDelegate = delegate
+        continuation.invokeOnCancellation {
+            dispatch_async(dispatch_get_main_queue()) { delegate.cancel() }
+        }
         delegate.present(presenter)
     }
 
@@ -48,7 +57,9 @@ internal suspend fun pickIosPlaylistCover(presenter: UIViewController): ByteArra
 private class PlaylistCoverPickerDelegate(
     private val onResult: (Result<ByteArray?>) -> Unit,
 ) : NSObject(),
-    PHPickerViewControllerDelegateProtocol {
+    PHPickerViewControllerDelegateProtocol,
+    UIAdaptivePresentationControllerDelegateProtocol {
+    private var completed = false
     private val controller =
         PHPickerViewController(
             PHPickerConfiguration().apply {
@@ -57,16 +68,45 @@ private class PlaylistCoverPickerDelegate(
             },
         )
 
+    private fun finish(result: Result<ByteArray?>) {
+        if (completed) return
+        completed = true
+        if (activePickerDelegate === this) activePickerDelegate = null
+        controller.delegate = null
+        controller.presentationController?.delegate = null
+        onResult(result)
+    }
+
     fun present(presenter: UIViewController) {
-        controller.delegate = this
-        var top = presenter
-        while (top.presentedViewController != null) top = checkNotNull(top.presentedViewController)
-        top.presentViewController(controller, animated = true, completion = null)
+        dispatch_async(dispatch_get_main_queue()) {
+            if (completed) return@dispatch_async
+            controller.delegate = this
+            controller.presentationController?.delegate = this
+            var top = presenter
+            while (true) {
+                val next = top.presentedViewController ?: break
+                if (next.isBeingDismissed()) break
+                top = next
+            }
+            runCatching {
+                top.presentViewController(controller, animated = true, completion = null)
+            }.onFailure { error ->
+                finish(Result.failure(error))
+            }
+        }
     }
 
     fun cancel() {
-        controller.delegate = null
-        controller.dismissViewControllerAnimated(true, completion = null)
+        if (completed) return
+        val presented = controller.presentingViewController != null
+        finish(Result.success(null))
+        if (presented) {
+            controller.dismissViewControllerAnimated(true, completion = null)
+        }
+    }
+
+    override fun presentationControllerDidDismiss(presentationController: UIPresentationController) {
+        finish(Result.success(null))
     }
 
     override fun picker(
@@ -76,17 +116,19 @@ private class PlaylistCoverPickerDelegate(
         val provider = (didFinishPicking.firstOrNull() as? PHPickerResult)?.itemProvider
         picker.dismissViewControllerAnimated(true) {
             if (provider == null) {
-                onResult(Result.success(null))
+                finish(Result.success(null))
             } else {
                 provider.loadFileRepresentationForTypeIdentifier("public.image") { url, error ->
                     // The provider deletes its temporary file after this callback returns.
-                    onResult(
+                    val result =
                         runCatching {
                             check(error == null) { error?.localizedDescription.orEmpty() }
                             val bytes = IosNativeFiles.readPickedFile(checkNotNull(url), MAX_IOS_PLAYLIST_COVER_BYTES.toLong())
                             normalizeIosPlaylistCover(bytes)
-                        },
-                    )
+                        }
+                    dispatch_async(dispatch_get_main_queue()) {
+                        finish(result)
+                    }
                 }
             }
         }

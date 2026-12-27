@@ -5,6 +5,7 @@
 package com.metrolist.shared.ui.mobile
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,8 +33,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -51,8 +56,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.metrolist.shared.storage.ActiveDownloadStatus
+import com.metrolist.shared.storage.LiveDownloadProgressState
 import com.metrolist.shared.constants.ThumbnailCornerRadius
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.collectionPlayCounts
@@ -786,7 +800,26 @@ internal fun MobileSongCollectionScreen(
                 }
 
             val metadataRevision by SongMetadataState.revision.collectAsState()
-            val displayedSongs = remember(songs, selectionQuery, metadataRevision) { songs.filterForPlaylistSearch(selectionQuery) }
+            var customOrderRevision by remember(type, localPlaylistId) { mutableIntStateOf(0) }
+            var showSystemOrderEditor by remember(type, localPlaylistId) { mutableStateOf(false) }
+            val isDownloadedCollection = localPlaylistId == null && type == "downloaded"
+            val activeDownloads by LiveDownloadProgressState.items.collectAsState()
+            val orderedSongs =
+                remember(songs, isDownloadedCollection, isLikedCollection, customOrderRevision) {
+                    val savedOrder =
+                        when {
+                            isDownloadedCollection -> Settings.shared.downloadedSongsOrder()
+                            isLikedCollection -> Settings.shared.likedSongsOrder()
+                            else -> emptyList()
+                        }
+                    if (savedOrder.isEmpty()) {
+                        songs
+                    } else {
+                        val rank = savedOrder.withIndex().associate { (idx, id) -> id to idx }
+                        songs.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+                    }
+                }
+            val displayedSongs = remember(orderedSongs, selectionQuery, metadataRevision) { orderedSongs.filterForPlaylistSearch(selectionQuery) }
 
             fun key(song: SongItem) =
                 if (isLikedCollection) {
@@ -866,6 +899,7 @@ internal fun MobileSongCollectionScreen(
                 songs = displayedSongs,
                 artworkSongs = baseSongs,
                 onAddSong = if (localPlaylistId != null) ({ showAddSong = true }) else null,
+                onEdit = if (isDownloadedCollection || isLikedCollection) ({ showSystemOrderEditor = true }) else null,
                 searchQuery = selectionQuery,
                 onSearchQueryChange = { selectionQuery = it },
                 text = playlistContentText(useTrackCount = localPlaylistId == null && type in setOf("podcasts", "SE")),
@@ -984,8 +1018,124 @@ internal fun MobileSongCollectionScreen(
                 },
                 onReorderFinished = { playlistReorder.commit { onSwipeFeedback(errorText) } },
                 aboveOrderControls =
-                    if (isStoredCollection && downloadFilter != null) {
-                        { DownloadPlaylistFilterBar(downloadFilter, database) }
+                    if (isDownloadedCollection || (isStoredCollection && downloadFilter != null)) {
+                        {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (isDownloadedCollection && activeDownloads.isNotEmpty()) {
+                                    Column(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = "Active downloads",
+                                            color = Color.White,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        activeDownloads.forEach { item ->
+                                            val isFailed = item.status == ActiveDownloadStatus.FAILED
+                                            val pct = (item.progress * 100f).toInt().coerceIn(0, 100)
+                                            val statusText =
+                                                when (item.status) {
+                                                    ActiveDownloadStatus.DOWNLOADING -> "Downloading $pct%"
+                                                    ActiveDownloadStatus.QUEUED -> "Queued"
+                                                    ActiveDownloadStatus.FAILED -> "Failed • Tap to retry"
+                                                }
+                                            Surface(
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = Color(0xFF1F1F1F),
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .then(
+                                                            if (isFailed) {
+                                                                Modifier.clickable { LiveDownloadProgressState.retryDownload(item.songId) }
+                                                            } else {
+                                                                Modifier
+                                                            },
+                                                        ),
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(10.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    ) {
+                                                        Box(
+                                                            modifier =
+                                                                Modifier
+                                                                    .size(40.dp)
+                                                                    .clip(RoundedCornerShape(4.dp))
+                                                                    .background(Color(0xFF282828)),
+                                                        ) {
+                                                            if (!item.thumbnailUrl.isNullOrBlank()) {
+                                                                AsyncImage(
+                                                                    model = item.thumbnailUrl,
+                                                                    contentDescription = null,
+                                                                    contentScale = ContentScale.Crop,
+                                                                    modifier = Modifier.fillMaxSize(),
+                                                                )
+                                                            }
+                                                        }
+                                                        Column(
+                                                            modifier = Modifier.weight(1f),
+                                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                                        ) {
+                                                            Text(
+                                                                text = item.title,
+                                                                color = Color.White,
+                                                                fontSize = 14.sp,
+                                                                fontWeight = FontWeight.Medium,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                            Text(
+                                                                text = if (item.artist.isNotBlank()) "${item.artist} • $statusText" else statusText,
+                                                                color = if (isFailed) Color(0xFFFF6B6B) else Color(0xFFB3B3B3),
+                                                                fontSize = 12.sp,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        }
+                                                        IconButton(
+                                                            onClick = { LiveDownloadProgressState.cancelDownload(item.songId) },
+                                                            modifier = Modifier.size(36.dp),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = MetrolistIcons.Outlined.Close,
+                                                                contentDescription = null,
+                                                                tint = Color(0xFFB3B3B3),
+                                                                modifier = Modifier.size(18.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                    if (item.status == ActiveDownloadStatus.DOWNLOADING) {
+                                                        LinearProgressIndicator(
+                                                            progress = { item.progress.coerceIn(0f, 1f) },
+                                                            color = Color(0xFF1DB954),
+                                                            trackColor = Color(0xFF333333),
+                                                            modifier = Modifier.fillMaxWidth().height(3.dp),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (isStoredCollection && downloadFilter != null) {
+                                    DownloadPlaylistFilterBar(downloadFilter, database)
+                                }
+                            }
+                        }
                     } else {
                         null
                     },
@@ -1095,6 +1245,23 @@ internal fun MobileSongCollectionScreen(
                             onClick = { confirmRemoveSelected = false },
                             shapes = ButtonDefaults.shapes(),
                         ) { Text(stringResource(Res.string.cancel)) }
+                    },
+                )
+            }
+            if (showSystemOrderEditor && (isDownloadedCollection || isLikedCollection)) {
+                MobileSystemPlaylistOrderDialog(
+                    songs = orderedSongs,
+                    onDismiss = { showSystemOrderEditor = false },
+                    onSave = { orderedIds, removedSongs ->
+                        if (isDownloadedCollection) {
+                            if (removedSongs.isNotEmpty()) onRemoveDownloads(removedSongs.map { it.id })
+                            Settings.shared.setDownloadedSongsOrder(orderedIds)
+                        } else if (isLikedCollection) {
+                            if (removedSongs.isNotEmpty()) SongLikeState.removeLikes(removedSongs.map { it.id })
+                            Settings.shared.setLikedSongsOrder(orderedIds)
+                        }
+                        customOrderRevision++
+                        showSystemOrderEditor = false
                     },
                 )
             }

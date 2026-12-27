@@ -53,7 +53,7 @@ fun Modifier.fastEdgeTap(
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 val downPos = down.position
                 val pointerId = down.id
-                val slop = viewConfiguration.touchSlop * 2f
+                val slop = viewConfiguration.touchSlop * 2.5f
                 currentOnPressedChange(true)
                 var movedTooFar = false
                 try {

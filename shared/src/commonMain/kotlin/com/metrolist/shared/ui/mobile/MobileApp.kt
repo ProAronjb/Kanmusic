@@ -14,6 +14,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -73,6 +75,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -98,6 +101,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -108,8 +112,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -2409,26 +2418,43 @@ fun MobileApp(
             val savedToast = playlistWorkflow.savedToast
             LaunchedEffect(savedToast?.nonce) {
                 if (savedToast != null) {
-                    delay(4_000L)
+                    delay(8_000L)
                     playlistWorkflow.dismissSavedToast()
                 }
             }
-            Box(modifier = Modifier.fillMaxSize().zIndex(1000f)) {
-                AnimatedVisibility(
-                    visible = savedToast != null,
-                    enter = fadeIn() + slideInVertically { it / 2 },
-                    exit = fadeOut() + slideOutVertically { it / 2 },
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                bottom = if (showPlayer) 20.dp else 132.dp,
-                            ),
+            if (savedToast != null) {
+                val toast = savedToast
+                var toastDragOffsetY by remember(toast.nonce) { mutableFloatStateOf(0f) }
+                val dismissThresholdPx = with(LocalDensity.current) { 28.dp.toPx() }
+                Popup(
+                    alignment = Alignment.TopCenter,
+                    properties = PopupProperties(focusable = false),
                 ) {
-                    savedToast?.let { toast ->
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    WindowInsets.statusBars.union(
+                                        WindowInsets.displayCutout.only(WindowInsetsSides.Top),
+                                    ),
+                                ).padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                                .offset { IntOffset(0, toastDragOffsetY.roundToInt()) }
+                                .pointerInput(toast.nonce) {
+                                    detectVerticalDragGestures(
+                                        onDragCancel = { toastDragOffsetY = 0f },
+                                        onDragEnd = {
+                                            if (abs(toastDragOffsetY) > dismissThresholdPx) {
+                                                playlistWorkflow.dismissSavedToast()
+                                            }
+                                            toastDragOffsetY = 0f
+                                        },
+                                        onVerticalDrag = { _, dragAmount ->
+                                            toastDragOffsetY += dragAmount
+                                        },
+                                    )
+                                },
+                    ) {
                         Row(
                             modifier =
                                 Modifier

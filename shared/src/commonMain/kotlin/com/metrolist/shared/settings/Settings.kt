@@ -61,6 +61,8 @@ import com.metrolist.shared.constants.BlockedUsersUndoHintShownKey
 import com.metrolist.shared.constants.CachedCollectionSortDirectionKey
 import com.metrolist.shared.constants.CachedCollectionSortKey
 import com.metrolist.shared.constants.CachedSongsCustomOrderKey
+import com.metrolist.shared.constants.DownloadedSongsCustomOrderKey
+import com.metrolist.shared.constants.LikedSongsCustomOrderKey
 import com.metrolist.shared.constants.CanvasCacheSizeKey
 import com.metrolist.shared.constants.CanvasContentOrderKey
 import com.metrolist.shared.constants.CanvasEnabledSourcesKey
@@ -1006,12 +1008,28 @@ class Settings(
     var cachedCollectionSort by preference(CachedCollectionSortKey, CollectionSort.NEWEST)
     var cachedCollectionSortDirection by preference(CachedCollectionSortDirectionKey, SortDirection.DESCENDING)
     var cachedSongsCustomOrder by preference(CachedSongsCustomOrderKey, "[]")
+    var downloadedSongsCustomOrder by preference(DownloadedSongsCustomOrderKey, "[]")
+    var likedSongsCustomOrder by preference(LikedSongsCustomOrderKey, "[]")
 
     fun cachedSongsOrder(): List<String> =
         runCatching { Json.decodeFromString<List<String>>(cachedSongsCustomOrder) }.getOrDefault(emptyList())
 
     fun setCachedSongsOrder(order: List<String>) {
         cachedSongsCustomOrder = Json.encodeToString(order.distinct())
+    }
+
+    fun downloadedSongsOrder(): List<String> =
+        runCatching { Json.decodeFromString<List<String>>(downloadedSongsCustomOrder) }.getOrDefault(emptyList())
+
+    fun setDownloadedSongsOrder(order: List<String>) {
+        downloadedSongsCustomOrder = Json.encodeToString(order.distinct())
+    }
+
+    fun likedSongsOrder(): List<String> =
+        runCatching { Json.decodeFromString<List<String>>(likedSongsCustomOrder) }.getOrDefault(emptyList())
+
+    fun setLikedSongsOrder(order: List<String>) {
+        likedSongsCustomOrder = Json.encodeToString(order.distinct())
     }
 
     /** Resolves the persisted sort option for the cached collection. */

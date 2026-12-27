@@ -693,3 +693,206 @@ internal fun MobilePlaylistEditDialog(editor: MobilePlaylistEditor) {
         )
     }
 }
+
+/**
+ * Tracks-only Spotify-style song order & removal dialog for system playlists (Downloads, Liked).
+ */
+@Composable
+internal fun MobileSystemPlaylistOrderDialog(
+    songs: List<SongItem>,
+    onDismiss: () -> Unit,
+    onSave: (orderedSongIds: List<String>, removedSongs: List<SongItem>) -> Unit,
+) {
+    val hapticManager = rememberMetrolistHaptics()
+    val listState = rememberLazyListState()
+    var draftSongs by remember(songs) { mutableStateOf(songs) }
+    var pendingRemove by remember { mutableStateOf<SongItem?>(null) }
+    val reorderableState =
+        rememberReorderableLazyListState(listState) { from, to ->
+            val fromIdx = draftSongs.indexOfFirst { it.id == from.key }
+            val toIdx = draftSongs.indexOfFirst { it.id == to.key }
+            if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
+                val mutable = draftSongs.toMutableList()
+                val moved = mutable.removeAt(fromIdx)
+                mutable.add(toIdx, moved)
+                draftSongs = mutable
+                hapticManager.perform(HapticEvent.DRAG_SNAP)
+            }
+        }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color(0xFF121212),
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .height(56.dp)
+                                .fastEdgeTap(onClick = onDismiss)
+                                .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.cancel),
+                            color = Color.White,
+                            fontSize = 15.sp,
+                        )
+                    }
+                    Text(
+                        text = "Edit order",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .height(56.dp)
+                                .fastEdgeTap(
+                                    onClick = {
+                                        val keptIds = draftSongs.mapTo(mutableSetOf()) { it.id }
+                                        val removed = songs.filter { it.id !in keptIds }
+                                        onSave(draftSongs.map { it.id }, removed)
+                                    },
+                                ).padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.save),
+                            color = Color(0xFF1DB954),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                HorizontalDivider(thickness = 1.dp, color = Color(0xFF282828))
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                ) {
+                    itemsIndexed(
+                        items = draftSongs,
+                        key = { _, item -> item.id },
+                    ) { _, song ->
+                        ReorderableItem(state = reorderableState, key = song.id) {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .background(Color(0xFF121212))
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(48.dp)
+                                            .clickable { pendingRemove = song },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .size(22.dp)
+                                                .border(1.5.dp, Color.White, CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .size(width = 10.dp, height = 1.8.dp)
+                                                    .background(Color.White),
+                                        )
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = song.title,
+                                        color = Color.White,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val subtitle =
+                                        listOfNotNull(
+                                            song.artists.joinToString(", ") { it.name }.takeIf { it.isNotBlank() },
+                                            song.album?.name?.takeIf { it.isNotBlank() },
+                                        ).joinToString(" • ")
+                                    if (subtitle.isNotBlank()) {
+                                        Text(
+                                            text = subtitle,
+                                            color = Color(0xFFB3B3B3),
+                                            fontSize = 13.sp,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(48.dp)
+                                            .draggableHandle(
+                                                onDragStarted = { hapticManager.perform(HapticEvent.DRAG_START) },
+                                            ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = MetrolistIcons.Filled.Menu,
+                                        contentDescription = null,
+                                        tint = Color(0xFFB3B3B3),
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pendingRemove?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            title = { Text("Remove song?") },
+            text = { Text("Remove \"${target.title}\" from this playlist?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        draftSongs = draftSongs.filterNot { it.id == target.id }
+                        pendingRemove = null
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { pendingRemove = null },
+                    shapes = ButtonDefaults.shapes(),
+                ) { Text(stringResource(Res.string.cancel)) }
+            },
+        )
+    }
+}
